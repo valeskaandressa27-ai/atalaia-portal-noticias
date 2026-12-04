@@ -19,6 +19,7 @@ enum NewsStatus {
 
 model Admin {
   id           Int      @id @default(autoincrement())
+  name         String   @default("Administrador")
   email        String   @unique
   passwordHash String
   // Incrementado no logout: invalida todos os JWTs emitidos antes.
