@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as categories from '../controllers/categoryController';
 import * as news from '../controllers/newsController';
 import * as uploads from '../controllers/uploadController';
+import * as admins from '../controllers/adminController';
 import { requireAdmin } from '../middlewares/auth';
 import { csrfProtection } from '../middlewares/csrf';
 import { noStore } from '../middlewares/noStore';
@@ -12,6 +13,9 @@ import { imageUpload } from '../middlewares/upload';
 export const adminRoutes = Router();
 
 adminRoutes.use(noStore, requireAdmin, csrfProtection);
+
+adminRoutes.get('/admins', admins.list);
+adminRoutes.post('/admins', admins.create);
 
 adminRoutes.get('/news', news.listAdmin);
 adminRoutes.post('/news', news.create);
