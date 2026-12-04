@@ -210,3 +210,57 @@ describe('Logout: falhas e invalidação de sessões', () => {
   });
 });
 
+
+
+describe('Configuração inicial do administrador', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it('informa que a configuração é necessária quando não há administradores', async () => {
+    const res = await request(app).get('/api/auth/setup-status');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ needsSetup: true });
+    expect(res.headers['cache-control']).toContain('no-store');
+  });
+
+  it('cria o primeiro administrador, define cookie de sessão e bloqueia nova tentativa', async () => {
+    const res = await request(app)
+      .post('/api/auth/setup')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ email: 'primeiro@portal.test', password: 'SenhaInicial123!', confirmation: 'SenhaInicial123!' });
+    expect(res.status).toBe(201);
+    expect(res.body.admin.email).toBe('primeiro@portal.test');
+    const cookie = (res.headers['set-cookie'] as unknown as string[])[0];
+    expect(cookie).toContain('portal_session=');
+    expect(cookie).toContain('HttpOnly');
+
+    const stored = await prisma.admin.findUniqueOrThrow({ where: { email: 'primeiro@portal.test' } });
+    expect(stored.passwordHash).not.toBe('SenhaInicial123!');
+    expect(stored.passwordHash).toMatch(/^\\$2[aby]\\$/);
+
+    expect((await request(app).get('/api/auth/setup-status')).body).toEqual({ needsSetup: false });
+    const second = await request(app)
+      .post('/api/auth/setup')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ email: 'segundo@portal.test', password: 'OutraSenha123!' });
+    expect(second.status).toBe(409);
+    expect(second.body.error.code).toBe('SETUP_ALREADY_COMPLETED');
+    expect(await prisma.admin.count()).toBe(1);
+  });
+
+  it('recusa senha fraca e não cria administrador', async () => {
+    const res = await request(app)
+      .post('/api/auth/setup')
+      .set('X-Requested-With', 'XMLHttpRequest')
+      .send({ email: 'primeiro@portal.test', password: 'fraca' });
+    expect(res.status).toBe(400);
+    expect(await prisma.admin.count()).toBe(0);
+  });
+
+  it('recusa configuração sem cabeçalho anti-CSRF', async () => {
+    const res = await request(app).post('/api/auth/setup').send({ email: 'primeiro@portal.test', password: 'SenhaInicial123!' });
+    expect(res.status).toBe(403);
+    expect(await prisma.admin.count()).toBe(0);
+  });
+});
