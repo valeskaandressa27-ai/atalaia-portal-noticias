@@ -391,4 +391,4 @@ Para habilitar o envio em produção, configure na Vercel (Production e Preview,
 - `RESEND_FROM_EMAIL`: remetente autorizado no Resend, por exemplo `Atalaia <nao-responda@seudominio.com>`.
 - `APP_URL`: URL pública usada nos links de recuperação.
 
-O domínio do remetente precisa estar verificado no Resend para envio em produção. Não coloque a chave no GitHub nem no frontend. Após configurar as variáveis, faça um novo deploy para que a Function carregue a configuração.
+Para o primeiro teste, use `Atalaia <onboarding@resend.dev>` como remetente e crie a conta Resend com o mesmo e-mail que receberá a recuperação: o remetente de teste só pode entregar para o e-mail da própria conta Resend. Para uso normal, verifique um domínio que você controla e use um remetente desse domínio. Não coloque a chave no GitHub nem no frontend. Após configurar as variáveis, faça um novo deploy para que a Function carregue a configuração.
