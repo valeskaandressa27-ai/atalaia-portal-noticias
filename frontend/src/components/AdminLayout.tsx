@@ -36,6 +36,9 @@ export function AdminLayout() {
             <NavLink to="/admin/categorias" className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}>
               Categorias
             </NavLink>
+            <NavLink to="/admin/administradores" className={({ isActive }) => (isActive ? 'nav-link is-active' : 'nav-link')}>
+              Administradores
+            </NavLink>
             <a href="/" className="nav-link" target="_blank" rel="noreferrer">
               Ver portal
             </a>
