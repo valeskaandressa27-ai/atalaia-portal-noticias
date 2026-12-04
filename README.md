@@ -128,7 +128,7 @@ cp .env.example backend/.env
 # 2) gere o cliente Prisma
 npm run db:generate
 
-# 3) aplique as migrations no banco apontado por DIRECT_URL
+# 3) aplique as migrations no banco apontado por DATABASE_URL_UNPOOLED
 npm run db:migrate:deploy
 
 # 4) crie as categorias iniciais (Política, Economia, Tecnologia, Esportes, Cultura)
@@ -142,7 +142,7 @@ npm run db:migrate:status   # quais migrations foram aplicadas
 npm run db:check-drift      # compara o BANCO REAL (DIRECT_URL) com o schema.prisma
 ```
 
-- `db:check-drift` compara **o banco conectado** com **o modelo do `schema.prisma`** (não compara o arquivo com ele mesmo). Ele usa a `DIRECT_URL` (conexão direta) e **recusa** a URL pooled (`-pooler`). Saída: `0` = iguais, `2` = há diferenças, `1` = erro.
+- `db:check-drift` compara **o banco conectado** com **o modelo do `schema.prisma`** (não compara o arquivo com ele mesmo). Ele usa a `DATABASE_URL_UNPOOLED` (conexão direta) e **recusa** a URL pooled (`-pooler`). Saída: `0` = iguais, `2` = há diferenças, `1` = erro.
 - Vale para o Prisma 6 deste projeto (no Prisma 7 as opções usadas foram removidas).
 - **Limite importante:** o Prisma não enxerga restrições `CHECK`. Por isso o `db:check-drift` **não verifica** a `News_publication_consistency_chk`. Para confirmá-la no banco, rode no editor SQL do Neon:
   `SELECT conname FROM pg_constraint WHERE conname = 'News_publication_consistency_chk';` (deve voltar 1 linha).
@@ -197,7 +197,7 @@ Copie `.env.example` para `backend/.env` (local) e cadastre as mesmas variáveis
 | Variável | Obrigatória | Descrição |
 |---|---|---|
 | `DATABASE_URL` | sim | String **pooled** do Neon (usada em runtime) |
-| `DIRECT_URL` | sim (migrations) | String **direta** do Neon, usada pelo Prisma ao aplicar migrations na sua máquina. Na Vercel é opcional (o build não precisa dela), mas recomendo cadastrar |
+| `DIRECT_URL` | sim (migrations) | String **direta** do Neon, usada pelo Prisma ao aplicar migrations na sua máquina. Na Vercel, use `DATABASE_URL_UNPOOLED` fornecida pela integração Neon |
 | `JWT_SECRET` | sim | Segredo com ≥ 32 caracteres. Gere com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `JWT_EXPIRES_IN_SECONDS` | não | Duração da sessão (padrão 7200 = 2 h) |
 | `NODE_ENV` | não | `development` local; a Vercel define `production` |
@@ -240,7 +240,7 @@ npm test
 
 Antes de rodar, o teste **apaga e recria** o schema do banco de teste e aplica **as migrations SQL reais** do projeto. Para você nunca apagar um banco de verdade por engano, a proteção tem camadas independentes (`backend/tests/testEnv.ts`):
 
-1. **Antes de qualquer conexão:** o nome do banco precisa terminar em `_test`; a URL não pode ter parâmetros que redirecionem a conexão (`?host=`, `?dbname=` etc.); e o banco não pode ser o mesmo de `DATABASE_URL`/`DIRECT_URL`.
+1. **Antes de qualquer conexão:** o nome do banco precisa terminar em `_test`; a URL não pode ter parâmetros que redirecionem a conexão (`?host=`, `?dbname=` etc.); e o banco não pode ser o mesmo de `DATABASE_URL`/`DATABASE_URL_UNPOOLED`.
 2. **Só banco local por padrão** (`localhost`, `127.0.0.1`, `::1`). Um banco remoto só roda com `ALLOW_REMOTE_TEST_DATABASE=<host exato>`, `sslmode=require` na URL e um marcador gravado no próprio banco pelo dono dele: `COMMENT ON DATABASE "nome_test" IS 'atalaia-test-database';`.
 3. **Com o banco conectado, antes de apagar** (apenas leituras): o `current_database()` também precisa terminar em `_test` e o schema `public` só pode ter as tabelas do projeto. Se houver outras tabelas, os testes recusam.
 
@@ -280,11 +280,11 @@ Verificação extra antes do push: `git ls-files | grep -i "\.env"` deve listar 
 Ordem recomendada (a ordem importa):
 
 1. **Banco pronto:** com o `backend/.env` apontando para o Neon de produção, rode `db:migrate:deploy`, `db:seed` e `create-admin` (seções 6 e 7). As migrations **não** rodam no build da Vercel, de propósito: alterar o banco de produção deve ser uma ação sua e consciente.
-2. **Variáveis cadastradas** na Vercel (seção 15).
-3. **Deploy** (botão *Deploy* ou `git push` na branch `main`).
+2. **Variáveis cadastradas** na Vercel (seção 15), incluindo `DATABASE_URL_UNPOOLED` da integração Neon.
+3. **Deploy** (botão *Deploy* ou `git push` na branch `main`). O build executa `prisma migrate deploy` e o seed idempotente antes de publicar o frontend.
 4. **Teste em produção** seguindo o [checklist](docs/CHECKLIST-PRE-APRESENTACAO.md): abrir `https://SEU-PROJETO.vercel.app/api/health` (deve responder `{"status":"ok"}`), fazer login, criar uma notícia com imagem, publicar e ver no portal.
 
-Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/index.ts` e qualquer outra rota para `index.html` (o React Router assume). O build executa `prisma generate` e `vite build`.
+Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/index.ts` e qualquer outra rota para `index.html` (o React Router assume). O build executa `prisma generate`, `prisma migrate deploy`, o seed idempotente das categorias e `vite build`.
 
 ## 15. Variáveis de ambiente na Vercel
 
@@ -293,7 +293,7 @@ Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/i
 | Nome | Valor |
 |---|---|
 | `DATABASE_URL` | string **pooled** do Neon |
-| `DIRECT_URL` | string **direta** do Neon (opcional em produção) |
+| `DATABASE_URL_UNPOOLED` | string **direta** do Neon (fornecida pela integração Neon da Vercel; usada nas migrations) |
 | `JWT_SECRET` | segredo gerado (≥ 32 caracteres) — **diferente** do de desenvolvimento |
 | `CLOUDINARY_CLOUD_NAME` | do dashboard do Cloudinary |
 | `CLOUDINARY_API_KEY` | idem |
