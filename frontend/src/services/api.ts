@@ -78,6 +78,8 @@ export const api = {
   listCategories: () => request<{ data: Category[] }>('/categories'),
 
   // ---------- autenticação ----------
+  setupStatus: () => request<{ needsSetup: boolean }>('/auth/setup-status'),
+  setupAdmin: (email: string, password: string) => request<{ admin: Admin }>('/auth/setup', { method: 'POST', json: { email, password } }),
   login: (email: string, password: string) => request<{ admin: Admin }>('/auth/login', { method: 'POST', json: { email, password } }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<{ admin: Admin }>('/auth/me'),
