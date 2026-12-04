@@ -2,8 +2,27 @@ import { AppError } from '../lib/errors';
 import { SessionPayload, signSession, verifySession } from '../lib/jwt';
 import { DUMMY_HASH, verifyPassword } from '../lib/password';
 import { adminRepository } from '../repositories/adminRepository';
+import { prisma } from '../lib/prisma';
+import { hashPassword } from '../lib/password';
 
 export const authService = {
+  async setupStatus() {
+    return { needsSetup: (await prisma.admin.count()) === 0 };
+  },
+
+  async createFirstAdmin(email: string, password: string) {
+    const passwordHash = await hashPassword(password);
+    return prisma.$transaction(async (tx) => {
+      // Serializa tentativas concorrentes entre instâncias serverless.
+      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(741852963)');
+      if ((await tx.admin.count()) !== 0) {
+        throw new AppError(409, 'SETUP_ALREADY_COMPLETED', 'A configuração inicial já foi concluída. Entre com sua conta.');
+      }
+      const admin = await tx.admin.create({ data: { email, passwordHash } });
+      return { token: signSession(admin.id, admin.tokenVersion), admin: { id: admin.id, email: admin.email } };
+    });
+  },
+
   async login(email: string, password: string) {
     const admin = await adminRepository.findByEmail(email);
     // Sempre compara um hash (mesmo quando o e-mail não existe): tempo de resposta parecido nos dois casos.
