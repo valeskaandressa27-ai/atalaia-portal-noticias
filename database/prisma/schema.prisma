@@ -1,5 +1,5 @@
 // Modelo de dados do Portal de Notícias (PostgreSQL no Neon).
-// Em runtime o app usa DATABASE_URL (pooler); o Prisma CLI usa DIRECT_URL para migrations.
+// Em runtime o app usa DATABASE_URL (pooler); o Prisma CLI usa DATABASE_URL_UNPOOLED para migrations.
 
 generator client {
   provider   = "prisma-client-js"
@@ -9,7 +9,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 enum NewsStatus {
