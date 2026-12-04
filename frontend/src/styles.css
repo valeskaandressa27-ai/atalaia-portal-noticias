@@ -177,6 +177,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'], select[aria-invalid='
 .login-brand { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.5rem; color: var(--ink); }
 .login-brand h1 { font-size: 1.6rem; }
 .login-back { text-align: center; margin-top: 1rem; color: var(--muted); font-size: .9rem; }
+.login-toggle { border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; font-size: .92rem; text-decoration: underline; margin-top: 1rem; padding: .25rem; }
 
 @media (max-width: 640px) {
   .header-row { flex-wrap: wrap; padding-block: .5rem; gap: .5rem 1rem; }
