@@ -4,6 +4,7 @@ import { deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { uploadImageBuffer } from '../src/lib/cloudinary';
+import { MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE } from '../src/lib/imageIntegrity';
 import { asAdmin, asVisitor, createAdmin, loginCookie, resetDb } from './helpers';
 
 // O Cloudinary real é acessado só em produção; nos testes ele é simulado.
@@ -517,5 +518,75 @@ describe('Upload: erros internos não expõem dados sensíveis', () => {
     const res = await admin.post('/api/admin/uploads').attach('image', validPng.subarray(0, -12), { filename: 'foto.png', contentType: 'image/png' });
     expect(res.status).toBe(400);
     expect(JSON.stringify(res.body)).not.toMatch(/IEND|CRC|zlib|offset|\/home|node_modules|stack/i);
+  });
+});
+
+// =======================================================================================
+// Limite de 25 megapixels (o plano Free do Cloudinary recusa imagens acima disso).
+// Imagens REAIS de 5000 px de largura geradas pelo Pillow: 4999 (abaixo), 5000 (exatamente 25.000.000 px)
+// e 5001 linhas (acima). Veja tests/fixtures/README.md.
+// =======================================================================================
+
+describe('Upload: limite de 25 megapixels', () => {
+  const formats: [string, string, string][] = [
+    ['PNG', 'png', 'image/png'],
+    ['JPEG', 'jpg', 'image/jpeg'],
+    ['WebP', 'webp', 'image/webp'],
+  ];
+  const ABOVE_MESSAGE =
+    'A imagem tem dimensões acima do permitido: 5.000 × 5.001 px (25.005.000 pixels). ' +
+    'O máximo é 25 megapixels (25.000.000 pixels) e 20.000 px por lado. Reduza a imagem e envie novamente.';
+
+  it('o limite configurado é 25.000.000 pixels e 20.000 px por lado', () => {
+    expect(MAX_IMAGE_PIXELS).toBe(25_000_000);
+    expect(MAX_IMAGE_SIDE).toBe(20_000);
+  });
+
+  it.each(formats)('%s abaixo do limite (5000 × 4999 = 24.995.000 px) é aceito e enviado intacto', async (_name, ext, contentType) => {
+    const file = fixture(`mp25-abaixo.${ext}`);
+    const res = await admin.post('/api/admin/uploads').attach('image', file, { filename: `abaixo.${ext}`, contentType });
+    expect(res.status).toBe(201);
+    expect(mockedUpload).toHaveBeenCalledTimes(1);
+    expect(mockedUpload.mock.calls[0][0].equals(file)).toBe(true);
+  });
+
+  it.each(formats)('%s exatamente no limite (5000 × 5000 = 25.000.000 px) é aceito', async (_name, ext, contentType) => {
+    const file = fixture(`mp25-limite.${ext}`);
+    const res = await admin.post('/api/admin/uploads').attach('image', file, { filename: `limite.${ext}`, contentType });
+    expect(res.status).toBe(201);
+    expect(mockedUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(formats)('%s acima do limite (5000 × 5001 = 25.005.000 px) é recusado com mensagem clara, sem chamar o Cloudinary', async (_name, ext, contentType) => {
+    const res = await expectInvalidImage(fixture(`mp25-acima.${ext}`), `acima.${ext}`, contentType);
+    expect(res.body.error.message).toBe(ABOVE_MESSAGE);
+  });
+
+  it('o log do servidor registra as dimensões da imagem recusada', async () => {
+    await expectInvalidImage(fixture('mp25-acima.png'), 'acima.png', 'image/png');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('dimensões acima do permitido (5000x5001)'));
+  });
+
+  it('o limite por lado continua valendo mesmo com poucos pixels: 20.001 × 1 (PNG real) é recusado', async () => {
+    const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(20_001 * 3)]); // filtro 0 + 1 linha RGB
+    const file = buildPng([
+      { type: 'IHDR', data: makeIhdr(20_001, 1) },
+      { type: 'IDAT', data: deflateSync(row) },
+      { type: 'IEND', data: Buffer.alloc(0) },
+    ]);
+    const res = await expectInvalidImage(file, 'faixa.png', 'image/png');
+    expect(res.body.error.message).toContain('20.001 × 1 px (20.001 pixels)');
+    expect(res.body.error.message).toContain('20.000 px por lado');
+  });
+
+  it('controle positivo do limite por lado: 20.000 × 1 (PNG real) é aceito', async () => {
+    const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(20_000 * 3)]);
+    const file = buildPng([
+      { type: 'IHDR', data: makeIhdr(20_000, 1) },
+      { type: 'IDAT', data: deflateSync(row) },
+      { type: 'IEND', data: Buffer.alloc(0) },
+    ]);
+    const res = await admin.post('/api/admin/uploads').attach('image', file, { filename: 'faixa.png', contentType: 'image/png' });
+    expect(res.status).toBe(201);
   });
 });

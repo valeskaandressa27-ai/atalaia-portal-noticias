@@ -3,6 +3,17 @@ import { uploadImageBuffer } from '../lib/cloudinary';
 import { AppError } from '../lib/errors';
 import { MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE, validateImageIntegrity } from '../lib/imageIntegrity';
 
+const formatInt = (value: number) => value.toLocaleString('pt-BR');
+
+/** Mensagem para o usuário: mostra o tamanho da imagem enviada e o limite, para ele saber quanto reduzir. */
+export function tooLargeMessage(width: number, height: number): string {
+  return (
+    `A imagem tem dimensões acima do permitido: ${formatInt(width)} × ${formatInt(height)} px ` +
+    `(${formatInt(width * height)} pixels). O máximo é ${MAX_IMAGE_PIXELS / 1_000_000} megapixels ` +
+    `(${formatInt(MAX_IMAGE_PIXELS)} pixels) e ${formatInt(MAX_IMAGE_SIDE)} px por lado. Reduza a imagem e envie novamente.`
+  );
+}
+
 /** Confere os "magic bytes" do arquivo: o Content-Type enviado pelo cliente pode ser falsificado. */
 export function hasImageSignature(buf: Buffer): boolean {
   const isJpeg = buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
@@ -53,11 +64,7 @@ export const uploadService = {
     if (!integrity.ok) {
       console.warn(`[upload] imagem rejeitada: ${integrity.reason}`); // ajuda a diagnosticar falsas rejeições
       if (integrity.tooLarge) {
-        throw new AppError(
-          400,
-          'INVALID_IMAGE',
-          `A imagem tem dimensões acima do permitido (máximo de ${MAX_IMAGE_SIDE} px por lado e ${MAX_IMAGE_PIXELS / 1_000_000} megapixels).`,
-        );
+        throw new AppError(400, 'INVALID_IMAGE', tooLargeMessage(integrity.tooLarge.width, integrity.tooLarge.height));
       }
       throw new AppError(400, 'INVALID_IMAGE', 'A imagem está corrompida ou incompleta. Gere o arquivo novamente e tente de novo.');
     }

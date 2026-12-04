@@ -26,17 +26,22 @@ export type ImageFormat = 'png' | 'jpeg' | 'webp';
 
 export type ImageIntegrityResult =
   | { ok: true; format: ImageFormat; width: number; height: number }
-  | { ok: false; reason: string; tooLarge?: boolean };
+  | { ok: false; reason: string; tooLarge?: { width: number; height: number } };
 
-/** Limites para evitar "bombas de descompressão" (arquivo pequeno que expande para gigabytes). */
+/**
+ * Limites de dimensão. Protegem contra "bombas de descompressão" (arquivo pequeno que expande para gigabytes)
+ * e acompanham o plano Free do Cloudinary, que recusa imagens acima de 25 megapixels: sem este limite, uma
+ * imagem entre 25 e 50 MP passaria aqui e falharia no Cloudinary com uma mensagem genérica.
+ * O limite é inclusivo: exatamente 25.000.000 pixels é aceito.
+ */
 export const MAX_IMAGE_SIDE = 20_000;
-export const MAX_IMAGE_PIXELS = 50_000_000;
+export const MAX_IMAGE_PIXELS = 25_000_000;
 const MAX_PNG_DECODED_BYTES = 128 * 1024 * 1024;
 
 class InvalidImage extends Error {
   constructor(
     message: string,
-    readonly tooLarge = false,
+    readonly tooLarge?: { width: number; height: number },
   ) {
     super(message);
   }
@@ -49,7 +54,7 @@ function fail(reason: string): never {
 function checkDimensions(width: number, height: number) {
   if (width < 1 || height < 1) fail('dimensões inválidas (zero)');
   if (width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE || width * height > MAX_IMAGE_PIXELS) {
-    throw new InvalidImage(`dimensões acima do permitido (${width}x${height})`, true);
+    throw new InvalidImage(`dimensões acima do permitido (${width}x${height})`, { width, height });
   }
 }
 

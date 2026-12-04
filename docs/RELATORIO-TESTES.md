@@ -6,21 +6,21 @@ Ambiente de construção: Node 22, PostgreSQL 16 local, Chromium (Playwright), P
 
 | Verificação | Tipo | Resultado |
 |---|---|---|
-| Testes do backend (Vitest + Supertest, PostgreSQL real) | automatizado (`npm test`) | **287 de 287 passaram**, 0 falharam, 0 puladas (11 arquivos) |
+| Testes do backend (Vitest + Supertest, PostgreSQL real) | automatizado (`npm test`) | **300 de 300 passaram**, 0 falharam, 0 puladas (11 arquivos). Os 287 testes da versão anterior continuam presentes e aprovados; 13 são novos (limite de 25 MP) |
 | Typecheck TypeScript (backend e frontend) | automatizado (`npm run typecheck`) | sem erros |
 | Build de produção (`npm run build`), sem nenhuma variável de ambiente | automatizado | gerado com sucesso |
 | Roteiro de navegador de ponta a ponta | automatizado, **fora** da suíte | **32 de 32** cenários |
 | Resiliência a falhas + celular, no navegador | automatizado, **fora** da suíte | **11 de 11** verificações (8 cenários de falha + 3 larguras de tela) |
 | Acessibilidade com axe-core (WCAG 2.x A/AA + boas práticas) | automatizado, **fora** da suíte | **0 violações** em 9 telas/estados × 3 larguras (27 auditorias) |
 | Imagens: 146 válidas reais + 1606 variantes corrompidas vs. Pillow | automatizado, **fora** da suíte | 146/146 válidas aceitas; ver seção 5 |
-| Teste de mutação (quebrar a defesa de propósito) | automatizado | **17 de 17** quebras detectadas pela suíte final; uma rodada anterior revelou uma lacuna que foi corrigida (seção 4) |
+| Teste de mutação (quebrar a defesa de propósito) | automatizado | **19 de 19** quebras detectadas pela suíte final de 300 testes; uma rodada anterior revelou uma lacuna que foi corrigida (seção 4) |
 | `create-admin` interativo (senha oculta, Ctrl+D, duplicidade) | **manual** (pseudo-terminal) | funcionou |
 | Recusa de bancos não descartáveis com o vitest real | **manual** (4 execuções) | todas recusadas, dados intactos |
 | Neon, Cloudinary e Vercel reais; `prisma migrate`/`generate` com internet | — | **NÃO executados** (seção 7) |
 
 > "Build aprovado" e "teste automatizado aprovado" **não** significam "funcionando em produção". A seção 7 lista o que você ainda precisa confirmar.
 
-## 2. Testes automatizados do backend (287/287)
+## 2. Testes automatizados do backend (300/300)
 
 Como rodar: `npm test`. Antes de tudo o teste valida o banco (README, seção 11), recria o schema de um banco `portal_test` local e aplica as **migrations SQL reais** do projeto. O Cloudinary é simulado **somente** nas suítes que testam o upload (a validação de integridade das imagens **não** é simulada: usa arquivos reais), e é **real** (sem mock) em `uploadNotConfigured.test.ts`.
 
@@ -248,7 +248,7 @@ Como rodar: `npm test`. Antes de tudo o teste valida o banco (README, seção 11
 - ✅ prepareTestDatabase: a validação vem ANTES de qualquer conexão ou comando destrutivo caminho feliz (banco local descartável): as leituras acontecem ANTES do DROP, e só então as migrations rodam
 - ✅ prepareTestDatabase: a validação vem ANTES de qualquer conexão ou comando destrutivo caminho feliz em banco remoto autorizado e marcado também funciona
 
-### `tests/upload.test.ts` – Upload: tipos, tamanho, arquivos vazios, múltiplos arquivos, integridade, vazamento de erros (75/75)
+### `tests/upload.test.ts` – Upload: tipos, tamanho, arquivos vazios, múltiplos arquivos, integridade, limite de 25 MP, vazamento de erros (88/88)
 
 - ✅ Upload de imagens aceita PNG válido e devolve a URL do Cloudinary
 - ✅ Upload de imagens aceita JPEG e WebP válidos
@@ -325,6 +325,19 @@ Como rodar: `npm test`. Antes de tudo o teste valida o banco (README, seção 11
 - ✅ Upload: erros internos não expõem dados sensíveis o log do servidor (rejeição sem valor (undefined)) não contém credenciais nem tokens
 - ✅ Upload: erros internos não expõem dados sensíveis o log substitui os segredos por [REDACTED] e mantém o diagnóstico (status HTTP) para o operador
 - ✅ Upload: erros internos não expõem dados sensíveis erros de validação do arquivo não revelam detalhes internos (CRC, offsets, caminhos)
+- ✅ Upload: limite de 25 megapixels o limite configurado é 25.000.000 pixels e 20.000 px por lado
+- ✅ Upload: limite de 25 megapixels PNG abaixo do limite (5000 × 4999 = 24.995.000 px) é aceito e enviado intacto
+- ✅ Upload: limite de 25 megapixels JPEG abaixo do limite (5000 × 4999 = 24.995.000 px) é aceito e enviado intacto
+- ✅ Upload: limite de 25 megapixels WebP abaixo do limite (5000 × 4999 = 24.995.000 px) é aceito e enviado intacto
+- ✅ Upload: limite de 25 megapixels PNG exatamente no limite (5000 × 5000 = 25.000.000 px) é aceito
+- ✅ Upload: limite de 25 megapixels JPEG exatamente no limite (5000 × 5000 = 25.000.000 px) é aceito
+- ✅ Upload: limite de 25 megapixels WebP exatamente no limite (5000 × 5000 = 25.000.000 px) é aceito
+- ✅ Upload: limite de 25 megapixels PNG acima do limite (5000 × 5001 = 25.005.000 px) é recusado com mensagem clara, sem chamar o Cloudinary
+- ✅ Upload: limite de 25 megapixels JPEG acima do limite (5000 × 5001 = 25.005.000 px) é recusado com mensagem clara, sem chamar o Cloudinary
+- ✅ Upload: limite de 25 megapixels WebP acima do limite (5000 × 5001 = 25.005.000 px) é recusado com mensagem clara, sem chamar o Cloudinary
+- ✅ Upload: limite de 25 megapixels o log do servidor registra as dimensões da imagem recusada
+- ✅ Upload: limite de 25 megapixels o limite por lado continua valendo mesmo com poucos pixels: 20.001 × 1 (PNG real) é recusado
+- ✅ Upload: limite de 25 megapixels controle positivo do limite por lado: 20.000 × 1 (PNG real) é aceito
 
 ### `tests/uploadNotConfigured.test.ts` – Upload com Cloudinary não configurado (16/16)
 
@@ -344,7 +357,6 @@ Como rodar: `npm test`. Antes de tudo o teste valida o banco (README, seção 11
 - ✅ Upload com Cloudinary não configurado credencial com espaços/quebra de linha nas pontas é aceita depois do trim (colagem acidental no painel)
 - ✅ Upload com Cloudinary não configurado imagem inválida continua recebendo 400 (o conteúdo é validado antes de tentar o Cloudinary)
 - ✅ Upload com Cloudinary não configurado controle positivo: com as três credenciais o SDK É chamado e o upload retorna 201
-
 
 ## 3. Verificações automatizadas fora da suíte
 
@@ -408,33 +420,39 @@ Executado **antes** e **depois** das correções do frontend:
 
 ## 4. Teste de mutação
 
-Para provar que um teste protege de verdade, cada defesa foi quebrada de propósito, **uma por vez**, e a suíte inteira foi executada. O script confere que o arquivo realmente mudou antes de rodar e, depois, restaura o arquivo a partir do ZIP e confere byte a byte.
+Para provar que um teste protege de verdade, cada defesa foi quebrada de propósito, **uma por vez**, e a suíte inteira foi executada. O script confere que o arquivo realmente mudou antes de rodar e, depois, restaura o arquivo e confere byte a byte.
 
-**Execução final: 17 quebras contra a suíte final de 287 testes. Todas foram detectadas** (pelo menos 1 teste falhou em cada uma).
+**Execução final: 19 quebras contra a suíte final de 300 testes. Todas foram detectadas** (pelo menos 1 teste falhou em cada uma).
 
 | Quebra intencional | Arquivo alterado | Testes que falharam |
 |---|---|---|
-| Remover requireAdmin das rotas administrativas | `backend/src/routes/adminRoutes.ts` | 15 de 287 |
-| Listagem pública incluir rascunhos | `backend/src/repositories/newsRepository.ts` | 2 de 287 |
-| Desligar a proteção CSRF | `backend/src/middlewares/csrf.ts` | 3 de 287 |
-| Upload sem validação de integridade (só assinatura) | `backend/src/services/uploadService.ts` | 33 de 287 |
-| Log do upload sem redação de segredos | `backend/src/services/uploadService.ts` | 4 de 287 |
-| Sem limite de dimensões da imagem | `backend/src/lib/imageIntegrity.ts` | 1 de 287 |
-| PNG sem conferir o tamanho descompactado | `backend/src/lib/imageIntegrity.ts` | 1 de 287 |
-| PNG sem conferir o CRC | `backend/src/lib/imageIntegrity.ts` | 2 de 287 |
-| Credenciais do Cloudinary sem trim | `backend/src/config.ts` | 3 de 287 |
-| Sem log das variáveis do Cloudinary ausentes | `backend/src/lib/cloudinary.ts` | 1 de 287 |
-| Logout engolindo erro de banco | `backend/src/services/authService.ts` | 2 de 287 |
-| Helper createNews com o comportamento antigo (?? new Date()) | `backend/tests/helpers.ts` | 2 de 287 |
-| Banco de testes: aceitar ?host= e outros parâmetros na URL | `backend/tests/testEnv.ts` | 5 de 287 |
-| Banco de testes: aceitar host remoto sem autorização | `backend/tests/testEnv.ts` | 4 de 287 |
-| Banco de testes: pular a verificação com o banco conectado | `backend/tests/prepareTestDatabase.ts` | 3 de 287 |
-| db:check-drift comparando o arquivo com ele mesmo | `backend/scripts/check-drift.ts` | 1 de 287 |
-| create-admin sem consultar duplicidade antes de gravar | `backend/scripts/create-admin.ts` | 2 de 287 |
+| Remover requireAdmin das rotas administrativas | `backend/src/routes/adminRoutes.ts` | 15 de 300 |
+| Listagem pública incluir rascunhos | `backend/src/repositories/newsRepository.ts` | 2 de 300 |
+| Desligar a proteção CSRF | `backend/src/middlewares/csrf.ts` | 3 de 300 |
+| Upload sem validação de integridade (só assinatura) | `backend/src/services/uploadService.ts` | 38 de 300 |
+| Log do upload sem redação de segredos | `backend/src/services/uploadService.ts` | 4 de 300 |
+| Sem limite de dimensões da imagem | `backend/src/lib/imageIntegrity.ts` | 6 de 300 |
+| PNG sem conferir o tamanho descompactado | `backend/src/lib/imageIntegrity.ts` | 1 de 300 |
+| PNG sem conferir o CRC | `backend/src/lib/imageIntegrity.ts` | 2 de 300 |
+| Credenciais do Cloudinary sem trim | `backend/src/config.ts` | 3 de 300 |
+| Sem log das variáveis do Cloudinary ausentes | `backend/src/lib/cloudinary.ts` | 1 de 300 |
+| Logout engolindo erro de banco | `backend/src/services/authService.ts` | 2 de 300 |
+| Helper createNews com o comportamento antigo (?? new Date()) | `backend/tests/helpers.ts` | 2 de 300 |
+| Banco de testes: aceitar ?host= e outros parâmetros na URL | `backend/tests/testEnv.ts` | 5 de 300 |
+| Banco de testes: aceitar host remoto sem autorização | `backend/tests/testEnv.ts` | 4 de 300 |
+| Banco de testes: pular a verificação com o banco conectado | `backend/tests/prepareTestDatabase.ts` | 3 de 300 |
+| db:check-drift comparando o arquivo com ele mesmo | `backend/scripts/check-drift.ts` | 1 de 300 |
+| create-admin sem consultar duplicidade antes de gravar | `backend/scripts/create-admin.ts` | 2 de 300 |
+| Limite de imagem de volta a 50 megapixels | `backend/src/lib/imageIntegrity.ts` | 5 de 300 |
+| Limite de 25 MP exclusivo (recusa exatamente 25.000.000 px) | `backend/src/lib/imageIntegrity.ts` | 3 de 300 |
 
-Histórico relevante: numa rodada anterior, durante a revisão do upload, a quebra "PNG sem conferir o CRC" **não derrubou nenhum teste**. Os casos de CRC existentes corrompiam os dados junto com o CRC, e outra camada do validador os recusava. Foi uma lacuna nos meus próprios testes: criei dois casos em que só o campo CRC está errado, com os dados íntegros, e a mesma quebra passou a ser detectada (2 testes, como mostra a tabela).
+As duas últimas linhas cobrem o limite de 25 megapixels: voltar para 50 MP, ou tornar o limite exclusivo (recusando exatamente 25.000.000 px), é detectado pelos testes de fronteira.
+
+Histórico relevante: numa rodada anterior, durante a revisão do upload, a quebra "PNG sem conferir o CRC" **não derrubou nenhum teste**. Os casos de CRC existentes corrompiam os dados junto com o CRC, e outra camada do validador os recusava. Foi uma lacuna nos meus próprios testes: criei dois casos em que só o campo CRC está errado, com os dados íntegros, e a mesma quebra passou a ser detectada.
 
 ## 5. Imagens: integridade validada contra decodificadores reais
+
+> Executado antes da mudança do limite para 25 MP. As imagens do corpus têm no máximo 257 × 129 px, então o novo limite não altera nenhum veredito abaixo. O limite em si é testado na suíte (seção 2, bloco "Upload: limite de 25 megapixels").
 
 Corpus gerado por três encoders independentes (Pillow, ImageMagick, ffmpeg): PNG (todos os tipos de cor e profundidades, entrelaçado Adam7, paleta), JPEG (baseline, progressivo, 4:4:4/4:2:2/4:2:0, CMYK, cinza, EXIF), WebP (com/sem perdas, alfa, EXIF, animado).
 

@@ -186,7 +186,7 @@ O script consulta o banco **antes** de pedir a senha (conexão ruim, e-mail já 
 
 As três variáveis são obrigatórias. Espaços ou quebras de linha nas pontas são removidos automaticamente (comum ao colar no painel da Vercel). Se alguma faltar ou estiver em branco, o upload responde `503 UPLOAD_NOT_CONFIGURED` (mensagem genérica) e o **log do servidor** diz quais variáveis faltam (só os nomes, nunca os valores).
 
-Antes de enviar ao Cloudinary, o backend confere a **integridade** do arquivo (veja `docs/GUIA-APRESENTACAO.md`, seção 10): imagens truncadas, corrompidas ou com cabeçalho falso são recusadas com `400 INVALID_IMAGE` e nem chegam ao Cloudinary. Limites: 4 MB, até 20.000 px por lado e 50 megapixels.
+Antes de enviar ao Cloudinary, o backend confere a **integridade** do arquivo (veja `docs/GUIA-APRESENTACAO.md`, seção 10): imagens truncadas, corrompidas ou com cabeçalho falso são recusadas com `400 INVALID_IMAGE` e nem chegam ao Cloudinary. Limites: 4 MB, até 20.000 px por lado e **25 megapixels** (exatamente 25.000.000 px é aceito). Os 25 MP acompanham o limite do plano Free do Cloudinary: sem ele, uma imagem maior passaria na validação e falharia no Cloudinary com uma mensagem genérica.
 
 As imagens são enviadas direto da memória do servidor para a pasta `portal-noticias/` do Cloudinary (a Vercel não tem disco permanente). O backend só aceita URLs `https://res.cloudinary.com/...` ao salvar uma notícia.
 
@@ -374,7 +374,7 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 | 403 "Requisição rejeitada pela proteção contra CSRF" | A requisição precisa do cabeçalho `X-Requested-With: XMLHttpRequest` (o frontend já envia). Em testes com `curl`, inclua-o. |
 | Upload retorna 503 | Variáveis do Cloudinary ausentes ou em branco. Veja o log da função na Vercel: ele lista **quais** estão faltando. |
 | Upload retorna 400 "corrompida ou incompleta" | O arquivo está truncado/danificado (ou perdeu o marcador final). Gere a imagem de novo. O log do servidor traz o motivo técnico (`[upload] imagem rejeitada: ...`). |
-| Upload retorna 400 "dimensões acima do permitido" | Máximo de 20.000 px por lado e 50 megapixels. |
+| Upload retorna 400 "dimensões acima do permitido" | Máximo de 25 megapixels e 20.000 px por lado. A mensagem mostra o tamanho da imagem enviada (ex.: 5.000 × 5.001 px); reduza-a e envie de novo. |
 | "Não foi possível encerrar a sessão" ao clicar em Sair | O servidor não confirmou o logout; a sessão continua ativa. Tente de novo. |
 | Upload retorna 502 | Credenciais do Cloudinary incorretas ou serviço indisponível. |
 | Testes: "Recusando rodar os testes: ..." | Uma das travas da seção 11 barrou o banco. A mensagem diz qual (sufixo `_test`, host remoto sem autorização, parâmetro perigoso na URL, mesmo banco de produção ou tabelas que não são do projeto). |

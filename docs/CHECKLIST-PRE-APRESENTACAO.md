@@ -23,7 +23,7 @@ Marque cada item. Os itens com 🔎 são os que **eu não consegui testar** no a
 ## C. Código e GitHub
 
 - [ ] `npm run typecheck` sem erros.
-- [ ] `npm test` com banco local `portal_test`: todos passando (esperado: 287 testes em 11 arquivos).
+- [ ] `npm test` com banco local `portal_test`: todos passando (esperado: 300 testes em 11 arquivos).
 - [ ] `git status` não lista `.env`; `git ls-files | grep -i "\.env"` mostra **somente** `.env.example`.
 - [ ] Repositório criado no GitHub e `git push` feito.
 - [ ] Repositório com README visível. (Decida se será público ou privado; se o recrutador vai ler o código, dê acesso.)
