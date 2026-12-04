@@ -20,7 +20,13 @@ export const passwordResetService = {
     ]);
     const resetUrl = new URL('/admin/reset-password', config.APP_URL);
     resetUrl.searchParams.set('token', rawToken);
-    const sent = await sendPasswordResetEmail(admin.email, resetUrl.toString());
+    let sent = false;
+    try {
+      sent = await sendPasswordResetEmail(admin.email, resetUrl.toString());
+    } catch {
+      // Falha do provedor não pode alterar a resposta pública nem revelar se o e-mail existe.
+      console.error('[email] Falha de conexão com o provedor de e-mail.');
+    }
     if (!sent) await prisma.passwordResetToken.deleteMany({ where: { tokenHash } });
   },
 
