@@ -67,7 +67,7 @@ erDiagram
 1. `20261202000000_init` – cria enum, tabelas, índices e chave estrangeira.
 2. `20261202000100_add_news_publication_check` – adiciona a restrição `CHECK` (exemplo de **evolução** do banco: uma nova migration, sem editar a anterior).
 
-Comandos (na raiz do projeto, com `backend/.env` preenchido):
+Comandos (na raiz do projeto, com `backend/.env` preenchido e `DATABASE_URL_UNPOOLED` configurada):
 
 ```bash
 npm run db:migrate:deploy   # aplica o que ainda não foi aplicado (produção e dev)
@@ -80,7 +80,7 @@ Para **criar uma nova migration** quando mudar o `schema.prisma`: `npm run db:mi
 
 ### O que o `db:check-drift` verifica (e o que não)
 
-Ele roda `prisma migrate diff --from-schema-datasource ... --to-schema-datamodel ...`: **de** = o banco conectado (pela `DIRECT_URL`, nunca a URL pooled), **para** = o modelo do `schema.prisma`. Não compara o arquivo com ele mesmo. É somente leitura. Saída `0` = iguais, `2` = diferenças, `1` = erro. Vale para o Prisma 6 (no Prisma 7 essas opções foram removidas).
+Ele roda `prisma migrate diff --from-schema-datasource ... --to-schema-datamodel ...`: **de** = o banco conectado (pela `DATABASE_URL_UNPOOLED`, nunca a URL pooled), **para** = o modelo do `schema.prisma`. Não compara o arquivo com ele mesmo. É somente leitura. Saída `0` = iguais, `2` = diferenças, `1` = erro. Vale para o Prisma 6 (no Prisma 7 essas opções foram removidas).
 
 O Prisma **não modela restrições `CHECK`**, então este comando não detecta a ausência da `News_publication_consistency_chk`. Para confirmar no banco:
 
