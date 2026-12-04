@@ -1,0 +1,38 @@
+import { Route, Routes } from 'react-router-dom';
+import { AdminArea, RequireAuth } from './components/AdminArea';
+import { PublicLayout } from './components/PublicLayout';
+import { ToastProvider } from './context/ToastContext';
+import CategoriesPage from './pages/admin/CategoriesPage';
+import LoginPage from './pages/admin/LoginPage';
+import NewsFormPage from './pages/admin/NewsFormPage';
+import NewsListPage from './pages/admin/NewsListPage';
+import HomePage from './pages/HomePage';
+import NewsDetailPage from './pages/NewsDetailPage';
+import NotFoundPage from './pages/NotFoundPage';
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="noticias/:id" element={<NewsDetailPage />} />
+        </Route>
+
+        <Route path="admin" element={<AdminArea />}>
+          <Route path="login" element={<LoginPage />} />
+          <Route element={<RequireAuth />}>
+            <Route index element={<NewsListPage />} />
+            <Route path="noticias/nova" element={<NewsFormPage />} />
+            <Route path="noticias/:id" element={<NewsFormPage />} />
+            <Route path="categorias" element={<CategoriesPage />} />
+          </Route>
+        </Route>
+
+        <Route element={<PublicLayout />}>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </ToastProvider>
+  );
+}

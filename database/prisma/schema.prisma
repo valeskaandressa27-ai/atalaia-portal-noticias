@@ -1,0 +1,55 @@
+// Modelo de dados do Portal de Notícias (PostgreSQL no Neon).
+// Em runtime o app usa DATABASE_URL (pooler); o Prisma CLI usa DIRECT_URL para migrations.
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client" // sem binário nativo: usa driver adapter (pg), ideal para serverless
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum NewsStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  // Incrementado no logout: invalida todos os JWTs emitidos antes.
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  news      News[]
+}
+
+model News {
+  id          Int        @id @default(autoincrement())
+  title       String
+  summary     String
+  content     String
+  imageUrl    String
+  status      NewsStatus @default(DRAFT)
+  categoryId  Int
+  // ON DELETE RESTRICT: não é possível apagar uma categoria que ainda tem notícias.
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  publishedAt DateTime?
+
+  // Listagem pública: WHERE status = 'PUBLISHED' ORDER BY publishedAt DESC
+  @@index([status, publishedAt])
+  @@index([categoryId])
+}
