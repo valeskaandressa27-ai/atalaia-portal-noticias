@@ -4,7 +4,7 @@
   "private": true,
   "description": "Portal de Notícias full stack: React + Express + Prisma + PostgreSQL (Neon) + Cloudinary, implantado na Vercel",
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "workspaces": [
     "backend",
