@@ -81,6 +81,9 @@ export const api = {
   setupStatus: () => request<{ needsSetup: boolean }>('/auth/setup-status'),
   setupAdmin: (email: string, password: string) => request<{ admin: Admin }>('/auth/setup', { method: 'POST', json: { email, password } }),
   login: (email: string, password: string) => request<{ admin: Admin }>('/auth/login', { method: 'POST', json: { email, password } }),
+  requestPasswordReset: (email: string) => request<{ message: string }>('/auth/password/forgot', { method: 'POST', json: { email } }),
+  validatePasswordReset: (token: string) => request<{ valid: boolean }>('/auth/password/validate', { method: 'POST', json: { token } }),
+  resetPassword: (token: string, password: string) => request<{ message: string }>('/auth/password/reset', { method: 'POST', json: { token, password } }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   me: () => request<{ admin: Admin }>('/auth/me'),
 
