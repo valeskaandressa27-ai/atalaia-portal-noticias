@@ -1,9 +1,8 @@
 import { AppError } from '../lib/errors';
 import { SessionPayload, signSession, verifySession } from '../lib/jwt';
-import { DUMMY_HASH, verifyPassword } from '../lib/password';
+import { DUMMY_HASH, hashPassword, verifyPassword } from '../lib/password';
 import { adminRepository } from '../repositories/adminRepository';
 import { prisma } from '../lib/prisma';
-import { hashPassword } from '../lib/password';
 
 export const authService = {
   async setupStatus() {
@@ -14,7 +13,7 @@ export const authService = {
     const passwordHash = await hashPassword(password);
     return prisma.$transaction(async (tx) => {
       // Serializa tentativas concorrentes entre instâncias serverless.
-      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(741852963)');
+      await tx.$queryRawUnsafe('SELECT pg_advisory_xact_lock(741852963) IS NULL AS locked');
       if ((await tx.admin.count()) !== 0) {
         throw new AppError(409, 'SETUP_ALREADY_COMPLETED', 'A configuração inicial já foi concluída. Entre com sua conta.');
       }
