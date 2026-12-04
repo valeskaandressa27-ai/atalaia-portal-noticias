@@ -1,4 +1,4 @@
-import sanitizeHtml from 'sanitize-html';
+import sanitizeHtml from '@mdaemon/sanitize-html';
 
 const entities: Record<string, string> = {
   '&amp;': '&',
