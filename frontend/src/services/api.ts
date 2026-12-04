@@ -1,4 +1,4 @@
-import type { Admin, AdminNews, Category, NewsDetail, NewsInput, NewsListItem, NewsStatus, Paginated } from '../types';
+import type { Admin, AdminUser, AdminNews, Category, NewsDetail, NewsInput, NewsListItem, NewsStatus, Paginated } from '../types';
 
 export class ApiError extends Error {
   constructor(
@@ -89,6 +89,8 @@ export const api = {
 
   // ---------- administrativo ----------
   admin: {
+    listAdmins: () => request<{ data: AdminUser[] }>('/admin/admins'),
+    createAdmin: (input: { name: string; email: string; password: string }) => request<{ data: AdminUser }>('/admin/admins', { method: 'POST', json: input }),
     listNews: (params: { page: number; status?: NewsStatus }) =>
       request<Paginated<AdminNews>>(`/admin/news${query({ page: params.page, pageSize: 10, status: params.status })}`),
     getNews: (id: string) => request<{ data: AdminNews }>(`/admin/news/${encodeURIComponent(id)}`),
