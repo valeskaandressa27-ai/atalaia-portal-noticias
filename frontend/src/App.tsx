@@ -3,6 +3,7 @@ import { AdminArea, RequireAuth } from './components/AdminArea';
 import { PublicLayout } from './components/PublicLayout';
 import { ToastProvider } from './context/ToastContext';
 import CategoriesPage from './pages/admin/CategoriesPage';
+import AdminsPage from './pages/admin/AdminsPage';
 import LoginPage from './pages/admin/LoginPage';
 import ForgotPasswordPage from './pages/admin/ForgotPasswordPage';
 import ResetPasswordPage from './pages/admin/ResetPasswordPage';
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="noticias/nova" element={<NewsFormPage />} />
             <Route path="noticias/:id" element={<NewsFormPage />} />
             <Route path="categorias" element={<CategoriesPage />} />
+            <Route path="administradores" element={<AdminsPage />} />
           </Route>
         </Route>
 
