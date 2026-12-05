@@ -9,6 +9,9 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET precisa ter pelo menos 32 caracteres'),
   JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(7200),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
+  APP_URL: z.string().url().default('https://atalaia-portal-noticias.vercel.app'),
+  RESEND_API_KEY: z.string().trim().optional(),
+  RESEND_FROM_EMAIL: z.string().trim().default('Atalaia <onboarding@resend.dev>'),
   // trim: um espaço ou quebra de linha colado junto da credencial tornaria a assinatura inválida sem nenhum aviso claro.
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
   CLOUDINARY_API_KEY: z.string().trim().optional(),

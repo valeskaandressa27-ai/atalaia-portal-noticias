@@ -49,5 +49,10 @@ export interface NewsInput {
 
 export interface Admin {
   id: number;
+  name: string;
   email: string;
+}
+
+export interface AdminUser extends Admin {
+  createdAt: string;
 }

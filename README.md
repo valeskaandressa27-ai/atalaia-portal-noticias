@@ -379,3 +379,16 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 | Upload retorna 502 | Credenciais do Cloudinary incorretas ou serviço indisponível. |
 | Testes: "Recusando rodar os testes: ..." | Uma das travas da seção 11 barrou o banco. A mensagem diz qual (sufixo `_test`, host remoto sem autorização, parâmetro perigoso na URL, mesmo banco de produção ou tabelas que não são do projeto). |
 | Primeira chamada demora | Neon/Vercel "acordando" (cold start). |
+
+
+## Recuperação de senha administrativa
+
+A tela `/admin/login` oferece o fluxo **Esqueci minha senha**. O backend gera um token aleatório de uso único, armazena somente seu SHA-256 e expira o link em 30 minutos. Ao redefinir a senha, todas as sessões administrativas anteriores são invalidadas.
+
+Para habilitar o envio em produção, configure na Vercel (Production e Preview, conforme necessário):
+
+- `RESEND_API_KEY`: chave de API criada no painel do Resend.
+- `RESEND_FROM_EMAIL`: remetente autorizado no Resend, por exemplo `Atalaia <nao-responda@seudominio.com>`.
+- `APP_URL`: URL pública usada nos links de recuperação.
+
+Para o primeiro teste, use `Atalaia <onboarding@resend.dev>` como remetente e crie a conta Resend com o mesmo e-mail que receberá a recuperação: o remetente de teste só pode entregar para o e-mail da própria conta Resend. Para uso normal, verifique um domínio que você controla e use um remetente desse domínio. Não coloque a chave no GitHub nem no frontend. Após configurar as variáveis, faça um novo deploy para que a Function carregue a configuração.

@@ -19,12 +19,33 @@ enum NewsStatus {
 
 model Admin {
   id           Int      @id @default(autoincrement())
+  name         String   @default("Administrador")
   email        String   @unique
   passwordHash String
   // Incrementado no logout: invalida todos os JWTs emitidos antes.
   tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  passwordResetTokens PasswordResetToken[]
+}
+
+model AdminSignupRequest {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  adminId   Int
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
 }
 
 model Category {

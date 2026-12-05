@@ -87,6 +87,8 @@ export default function LoginPage() {
         <button type="submit" className="btn btn-primary" disabled={submitting}>
           {submitting ? 'Aguarde…' : setupMode ? 'Criar conta administrativa' : 'Entrar'}
         </button>
+        {!setupMode && <Link to="/admin/forgot-password" className="login-toggle">Esqueci minha senha</Link>}
+        {!setupMode && <Link to="/admin/cadastro" className="login-toggle">Solicitar cadastro</Link>}
         {needsSetup && (
           <button type="button" className="login-toggle" onClick={() => { setSetupMode((value) => !value); setError(''); }}>
             {setupMode ? 'Já tenho uma conta' : 'Criar primeiro administrador'}

@@ -7,7 +7,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      admin?: { id: number; email: string };
+      admin?: { id: number; name: string; email: string };
     }
   }
 }
@@ -35,6 +35,6 @@ export async function requireAdmin(req: Request, _res: Response, next: NextFunct
     throw new AppError(401, 'INVALID_TOKEN', 'Sessão inválida ou expirada. Faça login novamente.');
   }
 
-  req.admin = { id: admin.id, email: admin.email };
+  req.admin = { id: admin.id, name: admin.name, email: admin.email };
   next();
 }

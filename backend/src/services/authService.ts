@@ -18,7 +18,7 @@ export const authService = {
         throw new AppError(409, 'SETUP_ALREADY_COMPLETED', 'A configuração inicial já foi concluída. Entre com sua conta.');
       }
       const admin = await tx.admin.create({ data: { email, passwordHash } });
-      return { token: signSession(admin.id, admin.tokenVersion), admin: { id: admin.id, email: admin.email } };
+      return { token: signSession(admin.id, admin.tokenVersion), admin: { id: admin.id, name: admin.name, email: admin.email } };
     });
   },
 
@@ -34,7 +34,7 @@ export const authService = {
 
     return {
       token: signSession(admin.id, admin.tokenVersion),
-      admin: { id: admin.id, email: admin.email },
+      admin: { id: admin.id, name: admin.name, email: admin.email },
     };
   },
 
