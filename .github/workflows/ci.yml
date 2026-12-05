@@ -35,6 +35,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm install
+      - name: Relatório de auditoria de dependências
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name+' | '+v.severity+' | direct='+v.isDirect+' | fixAvailable='+JSON.stringify(v.fixAvailable))"
       - run: npm run db:generate -w backend
       - run: npm run typecheck
       - run: npm test
