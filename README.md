@@ -1,8 +1,19 @@
 # Atalaia – Portal de Notícias (full stack)
 
-Portal de notícias simples e real: site público, painel administrativo protegido por login, API REST própria em Express, banco PostgreSQL (Neon) e upload de imagens no Cloudinary. Pronto para publicar na Vercel (frontend + API no mesmo projeto).
+**🔗 Site no ar: [atalaia-portal-noticias.vercel.app](https://atalaia-portal-noticias.vercel.app)**
 
-> **Leia primeiro:** [docs/RELATORIO-TESTES.md](docs/RELATORIO-TESTES.md) diz exatamente o que foi testado e o que **ainda depende das suas credenciais** (Neon, Cloudinary, Vercel). Para estudar e apresentar: [docs/GUIA-APRESENTACAO.md](docs/GUIA-APRESENTACAO.md) e [docs/CHECKLIST-PRE-APRESENTACAO.md](docs/CHECKLIST-PRE-APRESENTACAO.md).
+Portal de notícias com site público, painel administrativo protegido por login, API REST própria em Express, banco PostgreSQL (Neon) e upload de imagens no Cloudinary. Frontend e API publicados juntos na Vercel.
+
+**Destaques**
+
+- **Painel completo:** notícias com imagem (rascunho e publicação), categorias, pedidos de acesso com aprovação, cadastro e remoção de administradores, recuperação de senha por e-mail.
+- **Segurança:** sessão em cookie HttpOnly + SameSite=Strict, proteção anti-CSRF, senhas com bcrypt, logout que invalida a sessão no servidor, limite de tentativas salvo no PostgreSQL (funciona em serverless), validação com Zod, HTML removido dos textos, upload verificado pelo conteúdo do arquivo, cabeçalhos CSP e HSTS.
+- **Qualidade:** 331 testes automatizados contra PostgreSQL real; CI que aplica as migrations num banco separado, confere o schema e bloqueia dependências com vulnerabilidade alta; `npm audit` com 0 vulnerabilidades.
+- **Deploy seguro:** só o deploy de produção altera o banco; Previews nunca rodam migrations.
+
+**Stack:** React, TypeScript, Vite, Node.js, Express, Prisma 7, PostgreSQL (Neon), Cloudinary, Vitest, GitHub Actions, Vercel.
+
+> O que foi testado e como: [docs/RELATORIO-TESTES.md](docs/RELATORIO-TESTES.md). Guia de estudo e apresentação: [docs/GUIA-APRESENTACAO.md](docs/GUIA-APRESENTACAO.md).
 
 ## Sumário
 
