@@ -35,6 +35,36 @@ export const adminService = {
     if (result.count === 0) throw new AppError(404, 'SIGNUP_REQUEST_NOT_FOUND', 'Solicitação não encontrada.');
   },
 
+  /**
+   * Remove um administrador. Regras de segurança:
+   * - ninguém remove a própria conta (evita se trancar fora do painel);
+   * - nunca remove o último administrador: sem nenhum, a tela de setup voltaria a ficar
+   *   aberta e qualquer visitante poderia criar o "primeiro" administrador;
+   * - as linhas de Admin são travadas (FOR UPDATE) dentro da transação, então duas remoções
+   *   simultâneas (A remove B enquanto B remove A) não conseguem zerar os administradores;
+   * - as sessões da conta removida caem na hora: o middleware exige que o admin exista;
+   * - os tokens de redefinição de senha dela são apagados em cascata (onDelete: Cascade).
+   */
+  async remove(id: number, actorId: number) {
+    if (id === actorId) {
+      throw new AppError(409, 'CANNOT_DELETE_SELF', 'Você não pode remover a sua própria conta.');
+    }
+    await prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ id: number }[]>`SELECT "id" FROM "Admin" ORDER BY "id" FOR UPDATE`;
+      const ids = rows.map((row) => Number(row.id));
+      if (!ids.includes(actorId)) {
+        throw new AppError(401, 'UNAUTHENTICATED', 'Autenticação necessária.');
+      }
+      if (!ids.includes(id)) {
+        throw new AppError(404, 'ADMIN_NOT_FOUND', 'Administrador não encontrado.');
+      }
+      if (ids.length <= 1) {
+        throw new AppError(409, 'LAST_ADMIN', 'Não é possível remover o último administrador.');
+      }
+      await tx.admin.delete({ where: { id } });
+    });
+  },
+
   async create(input: { name: string; email: string; password: string }) {
     if (await prisma.admin.findUnique({ where: { email: input.email }, select: { id: true } })) {
       throw new AppError(409, 'ADMIN_EMAIL_IN_USE', 'Já existe um administrador com este e-mail.');

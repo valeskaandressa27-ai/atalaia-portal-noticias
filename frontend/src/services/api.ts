@@ -95,6 +95,7 @@ export const api = {
     approveSignupRequest: (id: number) => request<{ data: AdminUser }>(`/admin/signup-requests/${id}/approve`, { method: 'POST', json: {} }),
     rejectSignupRequest: (id: number) => request<void>(`/admin/signup-requests/${id}`, { method: 'DELETE' }),
     createAdmin: (input: { name: string; email: string; password: string }) => request<{ data: AdminUser }>('/admin/admins', { method: 'POST', json: input }),
+    removeAdmin: (id: number) => request<void>(`/admin/admins/${id}`, { method: 'DELETE' }),
     listNews: (params: { page: number; status?: NewsStatus }) =>
       request<Paginated<AdminNews>>(`/admin/news${query({ page: params.page, pageSize: 10, status: params.status })}`),
     getNews: (id: string) => request<{ data: AdminNews }>(`/admin/news/${encodeURIComponent(id)}`),
