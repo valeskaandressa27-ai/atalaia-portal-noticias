@@ -349,6 +349,7 @@ Prefixo: `/api`. Erros seguem `{ "error": { "code", "message", "details?" } }`.
 |---|---|---|
 | POST | `/auth/login` | Login (limite de tentativas); define o cookie |
 | POST | `/auth/logout` | Encerra e invalida a sessão no servidor |
+| POST | `/auth/signup-request` | Pede acesso ao painel (fica pendente até um administrador aprovar) |
 | GET | `/auth/me` | Administrador logado (401 se não houver sessão) |
 
 **Administrativas (exigem login; escritas exigem cabeçalho `X-Requested-With`)**
@@ -365,6 +366,10 @@ Prefixo: `/api`. Erros seguem `{ "error": { "code", "message", "details?" } }`.
 | GET/POST | `/admin/categories` | Lista / cria |
 | PUT/DELETE | `/admin/categories/:id` | Renomeia / exclui (409 se houver notícias) |
 | POST | `/admin/uploads` | Envia imagem (campo `image`; JPG/PNG/WebP até 4 MB) |
+| GET/POST | `/admin/admins` | Lista / cadastra administrador |
+| DELETE | `/admin/admins/:id` | Remove o acesso de outro administrador (409 para a própria conta ou o último administrador; as sessões da conta removida caem na hora) |
+| GET | `/admin/signup-requests` | Pedidos de acesso pendentes |
+| POST / DELETE | `/admin/signup-requests/:id[/approve]` | Aprova / recusa um pedido |
 
 ## 18. Limitações conhecidas
 
@@ -372,10 +377,10 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 
 - **Rate limit persistente.** As operações de solicitação de acesso, configuração inicial, login e recuperação de senha usam contadores por IP com HMAC, armazenados no PostgreSQL compartilhado. O limite é aplicado entre instâncias serverless; se o banco não conseguir validar o contador, a operação falha fechada com HTTP 503. Os limites são independentes por operação e as janelas expiradas são limpas oportunisticamente.
 - **Logout encerra todas as sessões** do administrador (incrementa `tokenVersion`), inclusive em outros dispositivos.
-- **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual.
+- **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual. Não há conta "só leitura": quem é aprovado pode tudo no painel. Por isso um administrador pode **remover o acesso** de outro (nunca o próprio nem o último, para a tela de setup nunca reabrir); a remoção trava as linhas de `Admin` na transação para que duas remoções cruzadas simultâneas não zerem os administradores.
 - **Conteúdo em texto simples.** Sem editor rico; HTML é removido. É uma decisão de segurança (XSS) e simplicidade.
 - **Primeira requisição lenta (cold start)** na Vercel e no Neon gratuito (o banco pode "dormir" e demorar alguns segundos para acordar).
-- **Avisos do `npm audit`:** restam alertas em ferramentas de **desenvolvimento** (CLI do Prisma e Vitest); nenhum está no caminho que atende as requisições. Corrigi-los exige atualizações maiores (Prisma 7 / Vitest mais novo) que fogem do escopo. Rode `npm audit` e avalie antes de apresentar.
+- **`npm audit`:** 0 vulnerabilidades na auditoria completa e na de runtime (após Prisma 7 e Vitest 5). O CI bloqueia alertas altos/críticos em dependências de runtime.
 - **Integridade de imagens:** PNG é validado por completo (CRC de cada chunk, fluxo zlib descompactado e tamanho conferido). Em **JPEG e WebP** a validação é estrutural (segmentos, tabelas, cabeçalhos, tamanho, marcador final), mas os **dados comprimidos não são decodificados**: truncamento e lixo são detectados; corrupção isolada no meio dos dados comprimidos, não. Uma decodificação completa exigiria uma biblioteca nativa (ex.: `sharp`), que não foi adotada por risco de empacotamento na Vercel que não pude verificar. Arquivos sem o marcador final (IEND/EOI) são recusados por indicarem upload interrompido.
 - **Frontend sem testes automatizados:** foi verificado com um roteiro de navegador e com o `axe-core` (veja `docs/RELATORIO-TESTES.md`), que **não** fazem parte do `npm test`.
 - **Sessão expirada durante o preenchimento de um formulário:** o usuário é levado ao login e o texto digitado é perdido (melhoria possível: guardar um rascunho local).

@@ -19,6 +19,7 @@ adminRoutes.get('/signup-requests', admins.listSignupRequests);
 adminRoutes.post('/signup-requests/:id/approve', admins.approveSignupRequest);
 adminRoutes.delete('/signup-requests/:id', admins.rejectSignupRequest);
 adminRoutes.post('/admins', admins.create);
+adminRoutes.delete('/admins/:id', admins.remove);
 
 adminRoutes.get('/news', news.listAdmin);
 adminRoutes.post('/news', news.create);

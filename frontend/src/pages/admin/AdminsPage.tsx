@@ -1,10 +1,15 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { useAuth } from '../../context/AuthContext';
 import { ApiError, api } from '../../services/api';
 import type { AdminUser } from '../../types';
 
 type SignupRequest = { id: number; name: string; email: string; createdAt: string };
 
 export default function AdminsPage() {
+  const { admin: currentAdmin } = useAuth();
+  const [toRemove, setToRemove] = useState<AdminUser | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [requests, setRequests] = useState<SignupRequest[]>([]);
   const [name, setName] = useState('');
@@ -65,6 +70,21 @@ export default function AdminsPage() {
     } catch (err) { setError(err instanceof ApiError ? err.message : 'Não foi possível recusar a solicitação.'); }
   }
 
+  async function confirmRemove() {
+    if (!toRemove) return;
+    setError(''); setMessage('');
+    setRemoving(true);
+    try {
+      await api.admin.removeAdmin(toRemove.id);
+      setMessage(`Acesso de ${toRemove.name} removido. As sessões abertas dessa conta foram encerradas.`);
+      setToRemove(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível remover o administrador.');
+      setToRemove(null);
+    } finally { setRemoving(false); }
+  }
+
   return (
     <>
       <div className="page-head"><div><h1>Administradores</h1><p className="muted">Gerencie quem pode acessar o painel do Atalaia.</p></div></div>
@@ -99,10 +119,26 @@ export default function AdminsPage() {
         <h2 style={{ marginBottom: '1rem' }}>Contas com acesso ao painel</h2>
         {loading ? <p className="muted">Carregando…</p> : admins.length === 0 ? <p className="muted">Nenhum administrador encontrado.</p> : (
           <ul className="list">{admins.map(admin => (
-            <li className="list-row" key={admin.id}><div><strong>{admin.name}</strong><p className="hint">{admin.email}</p></div><span className="hint">{new Date(admin.createdAt).toLocaleDateString('pt-BR')}</span></li>
+            <li className="list-row" key={admin.id}>
+              <div><strong>{admin.name}</strong><p className="hint">{admin.email} · desde {new Date(admin.createdAt).toLocaleDateString('pt-BR')}</p></div>
+              {admin.id === currentAdmin?.id ? <span className="hint">Você</span>
+                : admins.length > 1 && (
+                  <button type="button" className="btn btn-small btn-danger-ghost" onClick={() => setToRemove(admin)}>Remover acesso</button>
+                )}
+            </li>
           ))}</ul>
         )}
       </section>
+
+      <ConfirmDialog
+        open={toRemove !== null}
+        title="Remover administrador?"
+        message={toRemove ? `${toRemove.name} (${toRemove.email}) perderá o acesso ao painel imediatamente, inclusive em sessões já abertas. As notícias e categorias não são alteradas.` : ''}
+        confirmLabel="Remover acesso"
+        busy={removing}
+        onConfirm={confirmRemove}
+        onCancel={() => !removing && setToRemove(null)}
+      />
     </>
   );
 }
