@@ -81,6 +81,7 @@ export const api = {
   setupStatus: () => request<{ needsSetup: boolean }>('/auth/setup-status'),
   setupAdmin: (email: string, password: string) => request<{ admin: Admin }>('/auth/setup', { method: 'POST', json: { email, password } }),
   login: (email: string, password: string) => request<{ admin: Admin }>('/auth/login', { method: 'POST', json: { email, password } }),
+  requestSignup: (input: { name: string; email: string; password: string }) => request<{ message: string }>('/auth/signup-request', { method: 'POST', json: input }),
   requestPasswordReset: (email: string) => request<{ message: string }>('/auth/password/forgot', { method: 'POST', json: { email } }),
   validatePasswordReset: (token: string) => request<{ valid: boolean }>('/auth/password/validate', { method: 'POST', json: { token } }),
   resetPassword: (token: string, password: string) => request<{ message: string }>('/auth/password/reset', { method: 'POST', json: { token, password } }),
@@ -90,6 +91,9 @@ export const api = {
   // ---------- administrativo ----------
   admin: {
     listAdmins: () => request<{ data: AdminUser[] }>('/admin/admins'),
+    listSignupRequests: () => request<{ data: { id: number; name: string; email: string; createdAt: string }[] }>('/admin/signup-requests'),
+    approveSignupRequest: (id: number) => request<{ data: AdminUser }>(`/admin/signup-requests/${id}/approve`, { method: 'POST', json: {} }),
+    rejectSignupRequest: (id: number) => request<void>(`/admin/signup-requests/${id}`, { method: 'DELETE' }),
     createAdmin: (input: { name: string; email: string; password: string }) => request<{ data: AdminUser }>('/admin/admins', { method: 'POST', json: input }),
     listNews: (params: { page: number; status?: NewsStatus }) =>
       request<Paginated<AdminNews>>(`/admin/news${query({ page: params.page, pageSize: 10, status: params.status })}`),
