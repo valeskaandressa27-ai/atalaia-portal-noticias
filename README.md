@@ -280,7 +280,7 @@ Verificação extra antes do push: `git ls-files | grep -i "\.env"` deve listar 
 
 Ordem recomendada (a ordem importa):
 
-1. **Banco pronto:** com o `backend/.env` apontando para o Neon de produção, rode `db:migrate:deploy`, `db:seed` e `create-admin` (seções 6 e 7). As migrations **não** rodam no build da Vercel, de propósito: alterar o banco de produção deve ser uma ação sua e consciente.
+1. **Banco pronto:** o build da Vercel aplica as migrations (`prisma migrate deploy`) e o seed sozinho, **em todo deploy, inclusive nos Previews** (veja o aviso na seção 15). O primeiro administrador é criado pela tela de setup ou por `create-admin` (seção 7).
 2. **Variáveis cadastradas** na Vercel (seção 15), incluindo `DATABASE_URL_UNPOOLED` da integração Neon.
 3. **Deploy** (botão *Deploy* ou `git push` na branch `main`). O build executa `prisma migrate deploy` e o seed idempotente antes de publicar o frontend.
 4. **Teste em produção** seguindo o [checklist](docs/CHECKLIST-PRE-APRESENTACAO.md): abrir `https://SEU-PROJETO.vercel.app/api/health` (deve responder `{"status":"ok"}`), fazer login, criar uma notícia com imagem, publicar e ver no portal.
@@ -302,6 +302,19 @@ Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/i
 | `CORS_ORIGINS` | `https://SEU-PROJETO.vercel.app` (ou seu domínio) |
 
 Depois de alterar variáveis, faça **Redeploy** para que passem a valer.
+
+### Em quais ambientes cada variável do banco é usada
+
+| Variável | Quem lê | Production | Preview | Development (Vercel) |
+|---|---|---|---|---|
+| `DATABASE_URL` | a API em runtime (`backend/src/lib/prisma.ts`) | **obrigatória** | **obrigatória** | não usada (localmente vem do `backend/.env`) |
+| `DATABASE_URL_UNPOOLED` | só a CLI do Prisma no **build** (`backend/prisma.config.ts`: `migrate deploy`) | **obrigatória** | **obrigatória** | não usada |
+
+- A API **não** lê `DATABASE_URL_UNPOOLED`. Ela é usada apenas pelo `prisma migrate deploy` que roda no build, e pelo `db:check-drift`.
+- Se `DATABASE_URL_UNPOOLED` faltar, o `prisma.config.ts` usa `DATABASE_URL`, que no Neon é a URL **pooled**. Migrations pelo pooler não são recomendadas; mantenha a variável nos dois ambientes.
+- Os nomes acima são os criados pela integração Neon da Vercel. Não crie prefixo personalizado.
+
+> ⚠️ **Os Previews usam o mesmo banco da produção, a menos que você configure o contrário.** Como o build roda `prisma migrate deploy` em todo deploy, **um Preview de uma branch aplica as migrations dessa branch no banco de produção, antes do merge**. Para isolar, ative na integração Neon da Vercel a criação de **uma branch do Neon por Preview Deployment**: assim cada Preview recebe as próprias `DATABASE_URL` e `DATABASE_URL_UNPOOLED`. Enquanto isso não for feito, revise as migrations de um PR **antes** de enviar a branch, e nunca envie migrations destrutivas para uma branch com Preview automático.
 
 ## 16. Domínio, CORS e cookies em produção
 
