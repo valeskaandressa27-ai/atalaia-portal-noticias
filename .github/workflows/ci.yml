@@ -45,4 +45,8 @@ jobs:
           node -e "const a=require('./npm-audit-production.json'); const v=Object.values(a.vulnerabilities||{}); console.log('Production dependency vulnerabilities: '+v.length); for (const x of v) { console.log('PACKAGE '+x.name+' | '+x.severity+' | direct='+x.isDirect+' | range='+x.range+' | fix='+JSON.stringify(x.fixAvailable)); for (const y of x.via||[]) if (typeof y==='object') console.log('  ADVISORY '+y.title+' | '+y.url+' | '+y.range); console.log('  PATHS '+JSON.stringify(x.nodes||[])); }"
       - run: npm run db:generate -w backend
       - run: npm run typecheck
+      - name: Testar compatibilidade com Vitest 5.1.2 sem alterar manifests
+        run: |
+          npm install --no-save --package-lock=false -w backend vitest@5.1.2
+          npm test
       - run: npm test
