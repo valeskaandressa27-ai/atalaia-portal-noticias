@@ -378,7 +378,7 @@ Prefixo: `/api`. Erros seguem `{ "error": { "code", "message", "details?" } }`.
 | PUT/DELETE | `/admin/categories/:id` | Renomeia / exclui (409 se houver notícias) |
 | POST | `/admin/uploads` | Envia imagem (campo `image`; JPG/PNG/WebP até 4 MB) |
 | GET/POST | `/admin/admins` | Lista / cadastra administrador |
-| DELETE | `/admin/admins/:id` | Remove o acesso de outro administrador (409 para a própria conta ou o último administrador; as sessões da conta removida caem na hora) |
+| DELETE | `/admin/admins/:id` | Remove o acesso de outro administrador (409 para a própria conta, para o primeiro administrador ou para o último; as sessões da conta removida caem na hora) |
 | GET | `/admin/signup-requests` | Pedidos de acesso pendentes |
 | POST / DELETE | `/admin/signup-requests/:id[/approve]` | Aprova / recusa um pedido |
 
@@ -388,7 +388,7 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 
 - **Rate limit persistente.** As operações de solicitação de acesso, configuração inicial, login e recuperação de senha usam contadores por IP com HMAC, armazenados no PostgreSQL compartilhado. O limite é aplicado entre instâncias serverless; se o banco não conseguir validar o contador, a operação falha fechada com HTTP 503. Os limites são independentes por operação e as janelas expiradas são limpas oportunisticamente.
 - **Logout encerra todas as sessões** do administrador (incrementa `tokenVersion`), inclusive em outros dispositivos.
-- **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual. Não há conta "só leitura": quem é aprovado pode tudo no painel. Por isso um administrador pode **remover o acesso** de outro (nunca o próprio nem o último, para a tela de setup nunca reabrir); a remoção trava as linhas de `Admin` na transação para que duas remoções cruzadas simultâneas não zerem os administradores.
+- **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual. Não há conta "só leitura": quem é aprovado pode tudo no painel. Por isso um administrador pode **remover o acesso** de outro, nunca o próprio, nem o **primeiro administrador** (a conta criada na configuração inicial fica protegida), nem o último (para a tela de setup nunca reabrir); a remoção trava as linhas de `Admin` na transação para que duas remoções cruzadas simultâneas não zerem os administradores.
 - **Conteúdo em texto simples.** Sem editor rico; HTML é removido. É uma decisão de segurança (XSS) e simplicidade.
 - **Primeira requisição lenta (cold start)** na Vercel e no Neon gratuito (o banco pode "dormir" e demorar alguns segundos para acordar).
 - **`npm audit`:** 0 vulnerabilidades na auditoria completa e na de runtime (após Prisma 7 e Vitest 5). O CI bloqueia alertas altos/críticos em dependências de runtime.

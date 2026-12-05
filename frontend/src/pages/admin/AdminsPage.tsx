@@ -120,8 +120,9 @@ export default function AdminsPage() {
         {loading ? <p className="muted">Carregando…</p> : admins.length === 0 ? <p className="muted">Nenhum administrador encontrado.</p> : (
           <ul className="list">{admins.map(admin => (
             <li className="list-row" key={admin.id}>
-              <div><strong>{admin.name}</strong><p className="hint">{admin.email} · desde {new Date(admin.createdAt).toLocaleDateString('pt-BR')}</p></div>
+              <div><strong>{admin.name}</strong><p className="hint">{admin.isOwner ? 'Primeiro administrador · ' : ''}{admin.email} · desde {new Date(admin.createdAt).toLocaleDateString('pt-BR')}</p></div>
               {admin.id === currentAdmin?.id ? <span className="hint">Você</span>
+                : admin.isOwner ? <span className="hint">Protegido</span>
                 : admins.length > 1 && (
                   <button type="button" className="btn btn-small btn-danger-ghost" onClick={() => setToRemove(admin)}>Remover acesso</button>
                 )}
