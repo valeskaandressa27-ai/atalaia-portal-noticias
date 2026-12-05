@@ -3,11 +3,17 @@ import { hashPassword } from '../lib/password';
 import { prisma } from '../lib/prisma';
 
 export const adminService = {
+  /**
+   * Lista os administradores. `isOwner` marca o primeiro administrador (o de menor id, criado na
+   * configuração inicial): essa conta não pode ser removida por ninguém.
+   */
   async list() {
-    return prisma.admin.findMany({
+    const admins = await prisma.admin.findMany({
       select: { id: true, name: true, email: true, createdAt: true },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { id: 'asc' },
     });
+    const ownerId = admins.at(0)?.id;
+    return admins.map((admin) => ({ ...admin, isOwner: admin.id === ownerId }));
   },
 
   async listSignupRequests() {
@@ -38,6 +44,8 @@ export const adminService = {
   /**
    * Remove um administrador. Regras de segurança:
    * - ninguém remove a própria conta (evita se trancar fora do painel);
+   * - ninguém remove o primeiro administrador (menor id, criado na configuração inicial): a dona
+   *   do site não pode ser tirada do painel por uma conta aprovada depois;
    * - nunca remove o último administrador: sem nenhum, a tela de setup voltaria a ficar
    *   aberta e qualquer visitante poderia criar o "primeiro" administrador;
    * - as linhas de Admin são travadas (FOR UPDATE) dentro da transação, então duas remoções
@@ -57,6 +65,9 @@ export const adminService = {
       }
       if (!ids.includes(id)) {
         throw new AppError(404, 'ADMIN_NOT_FOUND', 'Administrador não encontrado.');
+      }
+      if (id === Math.min(...ids)) {
+        throw new AppError(409, 'OWNER_PROTECTED', 'A conta do primeiro administrador não pode ser removida.');
       }
       if (ids.length <= 1) {
         throw new AppError(409, 'LAST_ADMIN', 'Não é possível remover o último administrador.');

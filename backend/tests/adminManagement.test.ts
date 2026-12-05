@@ -106,12 +106,12 @@ describe('Gerenciamento de administradores', () => {
       expect(await prisma.admin.count()).toBe(2);
     });
 
-    it('remoções cruzadas ao mesmo tempo nunca deixam o site sem administrador (setup continua fechado)', async () => {
-      // Cenário determinístico: a remoção "eu removo o outro" está em andamento e segura as linhas de Admin;
-      // nesse meio-tempo, o outro tenta "remover a mim". Sem a trava (FOR UPDATE) as duas venceriam e
-      // sobraria zero administradores, reabrindo a tela de setup para qualquer visitante.
-      const other = await createOther();
-      const me = await prisma.admin.findUniqueOrThrow({ where: { email: ADMIN_EMAIL } });
+    it('remoções cruzadas ao mesmo tempo: quem acabou de ser removido não consegue remover ninguém', async () => {
+      // Cenário determinístico com três contas: a primeira (protegida), A e B. A remoção "A remove B"
+      // está em andamento e segura as linhas de Admin; nesse meio-tempo, B tenta remover A. Sem a trava
+      // (FOR UPDATE), as duas venceriam: B, já removido, ainda conseguiria remover A.
+      const a = await createOther();
+      const b = await createAdmin('segundo@portal.test', 'SenhaDoSegundo123');
 
       let lockHeld!: () => void;
       const locked = new Promise<void>((resolve) => { lockHeld = resolve; });
@@ -119,20 +119,41 @@ describe('Gerenciamento de administradores', () => {
         await tx.$queryRaw`SELECT "id" FROM "Admin" ORDER BY "id" FOR UPDATE`;
         lockHeld();
         await new Promise((resolve) => setTimeout(resolve, 400));
-        await tx.admin.delete({ where: { id: other.id } }); // "eu" removo o outro
+        await tx.admin.delete({ where: { id: b.id } }); // A remove B
       }, { timeout: 10_000 });
 
       await locked;
-      const second = adminService.remove(me.id, other.id).then(
+      const second = adminService.remove(a.id, b.id).then(
         () => 'removeu',
         (error: unknown) => (error instanceof AppError ? error.code : 'erro'),
-      ); // o outro tenta remover "a mim"
+      ); // B tenta remover A
 
       await first;
       expect(await second).toBe('UNAUTHENTICATED'); // quem pediu já não existe: recusado
-      expect(await prisma.admin.count()).toBe(1);
-      expect(await prisma.admin.findUnique({ where: { id: me.id } })).not.toBeNull();
+      expect(await prisma.admin.count()).toBe(2);
+      expect(await prisma.admin.findUnique({ where: { id: a.id } })).not.toBeNull();
       expect((await asVisitor(app).get('/api/auth/setup-status')).body).toEqual({ needsSetup: false });
+    });
+
+    it('o primeiro administrador não pode ser removido por outra conta (409) e continua entrando', async () => {
+      await createOther();
+      const owner = await prisma.admin.findUniqueOrThrow({ where: { email: ADMIN_EMAIL } });
+      const otherCookie = await loginCookie(app, OTHER_EMAIL, OTHER_PASSWORD);
+      const res = await asAdmin(app, otherCookie).delete(`/api/admin/admins/${owner.id}`);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('OWNER_PROTECTED');
+      expect(await prisma.admin.findUnique({ where: { id: owner.id } })).not.toBeNull();
+      expect((await asAdmin(app, await loginCookie(app)).get('/api/auth/me')).status).toBe(200);
+    });
+
+    it('a listagem marca só o primeiro administrador como protegido (isOwner)', async () => {
+      const other = await createOther();
+      const owner = await prisma.admin.findUniqueOrThrow({ where: { email: ADMIN_EMAIL } });
+      const res = await asAdmin(app, await loginCookie(app)).get('/api/admin/admins');
+      expect(res.status).toBe(200);
+      const byId = new Map(res.body.data.map((x: { id: number; isOwner: boolean }) => [x.id, x.isOwner]));
+      expect(byId.get(owner.id)).toBe(true);
+      expect(byId.get(other.id)).toBe(false);
     });
 
     it('id inexistente → 404; id inválido → 400', async () => {

@@ -55,4 +55,6 @@ export interface Admin {
 
 export interface AdminUser extends Admin {
   createdAt: string;
+  /** Primeiro administrador (configuração inicial): não pode ser removido. */
+  isOwner?: boolean;
 }
