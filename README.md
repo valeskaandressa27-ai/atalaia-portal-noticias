@@ -350,7 +350,7 @@ Prefixo: `/api`. Erros seguem `{ "error": { "code", "message", "details?" } }`.
 
 Dizer isso claramente é parte da boa engenharia — vale mencionar na apresentação:
 
-- **Rate limit por instância.** O contador de tentativas de login fica na memória de cada instância da Function. É uma barreira "melhor esforço" na Vercel. Para limite global seria necessário um armazenamento compartilhado (ex.: Redis/Upstash), deixado de fora para manter o projeto simples.
+- **Rate limit persistente.** As operações de solicitação de acesso, configuração inicial, login e recuperação de senha usam contadores por IP com HMAC, armazenados no PostgreSQL compartilhado. O limite é aplicado entre instâncias serverless; se o banco não conseguir validar o contador, a operação falha fechada com HTTP 503. Os limites são independentes por operação e as janelas expiradas são limpas oportunisticamente.
 - **Logout encerra todas as sessões** do administrador (incrementa `tokenVersion`), inclusive em outros dispositivos.
 - **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual.
 - **Conteúdo em texto simples.** Sem editor rico; HTML é removido. É uma decisão de segurança (XSS) e simplicidade.
