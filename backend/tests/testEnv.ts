@@ -20,7 +20,7 @@ export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? DEFAULT_TEST_D
 export const REMOTE_TEST_DATABASE_MARKER = 'atalaia-test-database';
 
 /** Tabelas que o projeto cria. Qualquer outra tabela no schema public indica um banco com dados alheios. */
-export const KNOWN_TABLES = ['Admin', 'Category', 'News', 'PasswordResetToken', '_prisma_migrations'];
+export const KNOWN_TABLES = ['Admin', 'Category', 'News', 'PasswordResetToken', 'RateLimitBucket', '_prisma_migrations'];
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 // Parâmetros que NÃO mudam para onde a conexão vai. Qualquer outro (host, hostaddr, dbname, service, options...) é recusado.
