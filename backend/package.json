@@ -12,6 +12,7 @@
     "db:migrate:deploy": "dotenv-cli -e .env -- prisma migrate deploy",
     "db:migrate:dev": "dotenv-cli -e .env -- prisma migrate dev",
     "db:seed": "tsx ../database/prisma/seed.ts",
+    "db:build-step": "tsx scripts/db-build-step.ts",
     "create-admin": "tsx scripts/create-admin.ts",
     "test": "vitest run",
     "db:migrate:status": "dotenv-cli -e .env -- prisma migrate status",
