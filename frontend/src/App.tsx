@@ -5,6 +5,7 @@ import { ToastProvider } from './context/ToastContext';
 import CategoriesPage from './pages/admin/CategoriesPage';
 import AdminsPage from './pages/admin/AdminsPage';
 import LoginPage from './pages/admin/LoginPage';
+import SignupRequestPage from './pages/admin/SignupRequestPage';
 import ForgotPasswordPage from './pages/admin/ForgotPasswordPage';
 import ResetPasswordPage from './pages/admin/ResetPasswordPage';
 import NewsFormPage from './pages/admin/NewsFormPage';
@@ -24,6 +25,7 @@ export default function App() {
 
         <Route path="admin" element={<AdminArea />}>
           <Route path="login" element={<LoginPage />} />
+          <Route path="cadastro" element={<SignupRequestPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route element={<RequireAuth />}>
