@@ -39,6 +39,8 @@ jobs:
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) { console.log('PACKAGE '+name+' | '+v.severity+' | direct='+v.isDirect+' | range='+v.range+' | fix='+JSON.stringify(v.fixAvailable)); for (const x of v.via||[]) if (typeof x==='object') console.log('  ADVISORY '+x.title+' | '+x.url+' | '+x.range); console.log('  PATHS '+JSON.stringify(v.nodes||[])); }"
+      - name: Bloquear vulnerabilidades altas ou críticas nas dependências
+        run: npm audit --audit-level=high
       - name: Auditoria apenas das dependências de produção
         run: |
           npm audit --omit=dev --json > npm-audit-production.json || true
