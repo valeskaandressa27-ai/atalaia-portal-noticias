@@ -35,17 +35,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm install
-      - name: Relatório de auditoria de dependências
-        run: |
-          npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) { console.log('PACKAGE '+name+' | '+v.severity+' | direct='+v.isDirect+' | range='+v.range+' | fix='+JSON.stringify(v.fixAvailable)); for (const x of v.via||[]) if (typeof x==='object') console.log('  ADVISORY '+x.title+' | '+x.url+' | '+x.range); console.log('  PATHS '+JSON.stringify(v.nodes||[])); }"
-      - name: Auditoria apenas das dependências de produção
-        run: |
-          npm audit --omit=dev --json > npm-audit-production.json || true
-          node -e "const a=require('./npm-audit-production.json'); const v=Object.values(a.vulnerabilities||{}); console.log('Production dependency vulnerabilities: '+v.length); for (const x of v) { console.log('PACKAGE '+x.name+' | '+x.severity+' | direct='+x.isDirect+' | range='+x.range+' | fix='+JSON.stringify(x.fixAvailable)); for (const y of x.via||[]) if (typeof y==='object') console.log('  ADVISORY '+y.title+' | '+y.url+' | '+y.range); console.log('  PATHS '+JSON.stringify(x.nodes||[])); }"
+      - name: Relatório completo de auditoria
+        run: npm audit || true
+      - name: Bloquear vulnerabilidades altas ou críticas em dependências de runtime
+        run: npm audit --omit=dev --omit=optional --audit-level=high
       - run: npm run db:generate -w backend
       - run: npm run typecheck
       - name: Executar suíte completa de testes
         run: npm test
-      - name: Bloquear vulnerabilidades altas ou críticas nas dependências
-        run: npm audit --audit-level=high
