@@ -6,6 +6,9 @@ on:
   push:
     branches: [main, "security/**"]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -34,12 +37,44 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm install
-      - name: Relatório completo de auditoria
-        run: npm audit || true
-      - name: Bloquear vulnerabilidades altas ou críticas em dependências de runtime
-        run: npm audit --omit=dev --omit=optional --audit-level=high
-      - run: npm run db:generate -w backend
-      - run: npm run typecheck
+
+      # npm ci falha se package.json e package-lock.json estiverem dessincronizados (npm install escondia isso).
+      - name: Instalar dependências (lock sincronizado)
+        run: npm ci
+
+      - name: Gerar Prisma Client (Prisma 7)
+        run: npm run db:generate
+
+      - name: Typecheck (backend e frontend)
+        run: npm run typecheck
+
       - name: Executar suíte completa de testes
         run: npm test
+
+      # Migrations com o Prisma Migrate de verdade, num banco separado do banco de testes:
+      # aplica todas, confere o status e compara o banco resultante com o schema.prisma.
+      - name: Migrations reais (deploy, status e drift)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/portal_migrations_ci
+          DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/portal_migrations_ci
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c 'CREATE DATABASE portal_migrations_ci'
+          npm run db:migrate:deploy
+          npm run db:migrate:status
+          npm run db:check-drift
+          # O Prisma não modela CHECK; confirma por SQL que a restrição de publicação existe.
+          test "$(psql -h localhost -U postgres -d portal_migrations_ci -tAc "SELECT count(*) FROM pg_constraint WHERE conname = 'News_publication_consistency_chk'")" = "1"
+          npm run db:seed
+
+      - name: Build do frontend
+        run: npm run build -w frontend
+
+      # Relatório completo (inclui ferramentas de desenvolvimento). Não bloqueia, mas aparece como etapa com falha no PR.
+      - name: Auditoria completa (runtime + desenvolvimento)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      # Gate de segurança: bloqueia vulnerabilidades altas ou críticas em dependências de runtime.
+      - name: Bloquear vulnerabilidades altas ou críticas de runtime
+        run: npm audit --omit=dev --omit=optional --audit-level=high

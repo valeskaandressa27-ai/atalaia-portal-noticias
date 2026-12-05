@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { createApp } from '../src/app';
 import { uploadImageBuffer } from '../src/lib/cloudinary';
 import { MAX_IMAGE_PIXELS, MAX_IMAGE_SIDE } from '../src/lib/imageIntegrity';
@@ -25,8 +25,8 @@ const fixture = (name: string) => fs.readFileSync(path.join(__dirname, 'fixtures
 
 let admin: ReturnType<typeof asAdmin>;
 let sessionToken: string;
-let errorSpy: ReturnType<typeof vi.spyOn>;
-let warnSpy: ReturnType<typeof vi.spyOn>;
+let errorSpy: MockInstance<typeof console.error>;
+let warnSpy: MockInstance<typeof console.warn>;
 
 beforeEach(async () => {
   mockedUpload.mockReset();

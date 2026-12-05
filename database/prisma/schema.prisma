@@ -1,15 +1,18 @@
 // Modelo de dados do Portal de Notícias (PostgreSQL no Neon).
+// Prisma 7: as URLs de conexão ficam em backend/prisma.config.ts (CLI) e em backend/src/lib/prisma.ts (runtime).
 // Em runtime o app usa DATABASE_URL (pooler); o Prisma CLI usa DATABASE_URL_UNPOOLED para migrations.
 
 generator client {
-  provider   = "prisma-client-js"
-  engineType = "client" // sem binário nativo: usa driver adapter (pg), ideal para serverless
+  provider     = "prisma-client"
+  // Cliente gerado como código TypeScript dentro do backend (não versionado; veja .gitignore).
+  output       = "../../backend/src/generated/prisma"
+  // O backend é CommonJS (tsconfig "module": "commonjs").
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  provider = "postgresql"
 }
 
 enum NewsStatus {

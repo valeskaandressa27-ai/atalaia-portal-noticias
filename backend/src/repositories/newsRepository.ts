@@ -1,4 +1,4 @@
-import { NewsStatus, Prisma } from '@prisma/client';
+import type { NewsStatus, Prisma } from '../generated/prisma/client';
 import { prisma } from '../lib/prisma';
 
 const category = { select: { id: true, name: true, slug: true } } as const;

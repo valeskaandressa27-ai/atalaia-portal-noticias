@@ -56,7 +56,7 @@ Pontos-chave:
 |---|---|
 | Frontend | React 19, TypeScript, Vite, React Router |
 | Backend | Node.js 20+, TypeScript, Express 5 |
-| Banco | PostgreSQL (Neon), Prisma ORM 6 (driver adapter `pg`) |
+| Banco | PostgreSQL (Neon), Prisma ORM 7 (gerador `prisma-client`, driver adapter `pg`, configuração em `backend/prisma.config.ts`) |
 | Autenticação | JWT (cookie HttpOnly), bcryptjs (custo 12) |
 | Validação / sanitização | Zod, sanitize-html |
 | Segurança HTTP | Helmet, CORS restrito, express-rate-limit, proteção CSRF |
@@ -139,11 +139,12 @@ Verificação recomendada (somente leitura):
 
 ```bash
 npm run db:migrate:status   # quais migrations foram aplicadas
-npm run db:check-drift      # compara o BANCO REAL (DIRECT_URL) com o schema.prisma
+npm run db:check-drift      # compara o BANCO REAL (DATABASE_URL_UNPOOLED) com o schema.prisma
 ```
 
 - `db:check-drift` compara **o banco conectado** com **o modelo do `schema.prisma`** (não compara o arquivo com ele mesmo). Ele usa a `DATABASE_URL_UNPOOLED` (conexão direta) e **recusa** a URL pooled (`-pooler`). Saída: `0` = iguais, `2` = há diferenças, `1` = erro.
-- Vale para o Prisma 6 deste projeto (no Prisma 7 as opções usadas foram removidas).
+- Usa as opções do Prisma 7 (`--from-config-datasource` e `--to-schema`). `DIRECT_URL` continua aceita no lugar de `DATABASE_URL_UNPOOLED`.
+- O CI aplica todas as migrations num banco limpo e roda este mesmo comando a cada push.
 - **Limite importante:** o Prisma não enxerga restrições `CHECK`. Por isso o `db:check-drift` **não verifica** a `News_publication_consistency_chk`. Para confirmá-la no banco, rode no editor SQL do Neon:
   `SELECT conname FROM pg_constraint WHERE conname = 'News_publication_consistency_chk';` (deve voltar 1 linha).
 
@@ -360,7 +361,7 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 - **Frontend sem testes automatizados:** foi verificado com um roteiro de navegador e com o `axe-core` (veja `docs/RELATORIO-TESTES.md`), que **não** fazem parte do `npm test`.
 - **Sessão expirada durante o preenchimento de um formulário:** o usuário é levado ao login e o texto digitado é perdido (melhoria possível: guardar um rascunho local).
 - **Botões pequenos no celular:** o menor alvo de toque mede 34 px (acima do mínimo de 24 px do WCAG 2.2 AA, abaixo dos 44 px recomendados).
-- **`db:check-drift`** vale para o Prisma 6 e não enxerga restrições `CHECK` (seção 6).
+- **`db:check-drift`** não enxerga restrições `CHECK` (seção 6); o CI confere a `News_publication_consistency_chk` por SQL.
 - **Fontes** do site vêm do Google Fonts (com fontes do sistema como alternativa).
 
 ## 19. Solução de problemas

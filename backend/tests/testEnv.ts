@@ -71,7 +71,7 @@ function identityOf(rawUrl: string): string | undefined {
   }
 }
 
-/** URLs que apontam para o banco "de verdade" (DATABASE_URL/DIRECT_URL do ambiente e do arquivo backend/.env). */
+/** URLs que apontam para o banco "de verdade" (DATABASE_URL, DATABASE_URL_UNPOOLED e DIRECT_URL do ambiente e do arquivo backend/.env). */
 export function productionDatabaseUrls(testUrl: string, env: NodeJS.ProcessEnv = process.env): string[] {
   let fromFile: Record<string, string> = {};
   try {
@@ -79,7 +79,8 @@ export function productionDatabaseUrls(testUrl: string, env: NodeJS.ProcessEnv =
   } catch {
     // sem backend/.env
   }
-  return [env.DATABASE_URL, env.DIRECT_URL, fromFile.DATABASE_URL, fromFile.DIRECT_URL].filter(
+  const names = ['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'DIRECT_URL'] as const;
+  return [...names.map((name) => env[name]), ...names.map((name) => fromFile[name])].filter(
     (value): value is string => Boolean(value) && value !== testUrl,
   );
 }

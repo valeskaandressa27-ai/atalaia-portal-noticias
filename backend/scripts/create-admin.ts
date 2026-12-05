@@ -34,7 +34,7 @@ const secrets: (string | undefined)[] = [];
 function remember(...values: (string | undefined)[]) {
   secrets.push(...values);
   // a senha embutida nas URLs de conexão também é segredo
-  for (const raw of [process.env.DATABASE_URL, process.env.DIRECT_URL]) {
+  for (const raw of [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED, process.env.DIRECT_URL]) {
     if (!raw) continue;
     secrets.push(raw);
     try {

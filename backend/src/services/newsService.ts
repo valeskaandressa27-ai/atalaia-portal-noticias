@@ -1,4 +1,4 @@
-import { NewsStatus } from '@prisma/client';
+import type { NewsStatus } from '../generated/prisma/client';
 import { AppError } from '../lib/errors';
 import { categoryRepository } from '../repositories/categoryRepository';
 import { NewsData, newsRepository } from '../repositories/newsRepository';
