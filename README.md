@@ -56,7 +56,7 @@ Pontos-chave:
 |---|---|
 | Frontend | React 19, TypeScript, Vite, React Router |
 | Backend | Node.js 20+, TypeScript, Express 5 |
-| Banco | PostgreSQL (Neon), Prisma ORM 6 (driver adapter `pg`) |
+| Banco | PostgreSQL (Neon), Prisma ORM 7 (gerador `prisma-client`, driver adapter `pg`, configuração em `backend/prisma.config.ts`) |
 | Autenticação | JWT (cookie HttpOnly), bcryptjs (custo 12) |
 | Validação / sanitização | Zod, sanitize-html |
 | Segurança HTTP | Helmet, CORS restrito, express-rate-limit, proteção CSRF |
@@ -139,11 +139,12 @@ Verificação recomendada (somente leitura):
 
 ```bash
 npm run db:migrate:status   # quais migrations foram aplicadas
-npm run db:check-drift      # compara o BANCO REAL (DIRECT_URL) com o schema.prisma
+npm run db:check-drift      # compara o BANCO REAL (DATABASE_URL_UNPOOLED) com o schema.prisma
 ```
 
 - `db:check-drift` compara **o banco conectado** com **o modelo do `schema.prisma`** (não compara o arquivo com ele mesmo). Ele usa a `DATABASE_URL_UNPOOLED` (conexão direta) e **recusa** a URL pooled (`-pooler`). Saída: `0` = iguais, `2` = há diferenças, `1` = erro.
-- Vale para o Prisma 6 deste projeto (no Prisma 7 as opções usadas foram removidas).
+- Usa as opções do Prisma 7 (`--from-config-datasource` e `--to-schema`). `DIRECT_URL` continua aceita no lugar de `DATABASE_URL_UNPOOLED`.
+- O CI aplica todas as migrations num banco limpo e roda este mesmo comando a cada push.
 - **Limite importante:** o Prisma não enxerga restrições `CHECK`. Por isso o `db:check-drift` **não verifica** a `News_publication_consistency_chk`. Para confirmá-la no banco, rode no editor SQL do Neon:
   `SELECT conname FROM pg_constraint WHERE conname = 'News_publication_consistency_chk';` (deve voltar 1 linha).
 
@@ -279,12 +280,12 @@ Verificação extra antes do push: `git ls-files | grep -i "\.env"` deve listar 
 
 Ordem recomendada (a ordem importa):
 
-1. **Banco pronto:** com o `backend/.env` apontando para o Neon de produção, rode `db:migrate:deploy`, `db:seed` e `create-admin` (seções 6 e 7). As migrations **não** rodam no build da Vercel, de propósito: alterar o banco de produção deve ser uma ação sua e consciente.
+1. **Banco pronto:** o build da Vercel aplica as migrations (`prisma migrate deploy`) e o seed sozinho **somente nos deploys de Production**. Previews nunca alteram o banco (veja o aviso na seção 15). O primeiro administrador é criado pela tela de setup ou por `create-admin` (seção 7).
 2. **Variáveis cadastradas** na Vercel (seção 15), incluindo `DATABASE_URL_UNPOOLED` da integração Neon.
-3. **Deploy** (botão *Deploy* ou `git push` na branch `main`). O build executa `prisma migrate deploy` e o seed idempotente antes de publicar o frontend.
+3. **Deploy** (botão *Deploy* ou `git push` na branch `main`). Em Production, o build executa `prisma migrate deploy` e o seed idempotente antes de publicar o frontend.
 4. **Teste em produção** seguindo o [checklist](docs/CHECKLIST-PRE-APRESENTACAO.md): abrir `https://SEU-PROJETO.vercel.app/api/health` (deve responder `{"status":"ok"}`), fazer login, criar uma notícia com imagem, publicar e ver no portal.
 
-Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/index.ts` e qualquer outra rota para `index.html` (o React Router assume). O build executa `prisma generate`, `prisma migrate deploy`, o seed idempotente das categorias e `vite build`.
+Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/index.ts` e qualquer outra rota para `index.html` (o React Router assume). O build executa `prisma generate`, depois `db:build-step` (`backend/scripts/db-build-step.ts`: `prisma migrate deploy` e o seed idempotente das categorias, **só quando `VERCEL_ENV=production`**) e por fim `vite build`. Em Preview, o log do build mostra `[db-build-step] Vercel preview: migrations e seed IGNORADOS`.
 
 ## 15. Variáveis de ambiente na Vercel
 
@@ -301,6 +302,25 @@ Como funciona na Vercel: `vercel.json` encaminha `/api/*` para a função `api/i
 | `CORS_ORIGINS` | `https://SEU-PROJETO.vercel.app` (ou seu domínio) |
 
 Depois de alterar variáveis, faça **Redeploy** para que passem a valer.
+
+### Em quais ambientes cada variável do banco é usada
+
+| Variável | Quem lê | Production | Preview | Development (Vercel) |
+|---|---|---|---|---|
+| `DATABASE_URL` | a API em runtime (`backend/src/lib/prisma.ts`) | **obrigatória** | **obrigatória** | não usada (localmente vem do `backend/.env`) |
+| `DATABASE_URL_UNPOOLED` | só a CLI do Prisma no **build** (`backend/prisma.config.ts`: `migrate deploy`) | **obrigatória** | não usada pelo build (Previews não migram); mantida pela integração | não usada |
+
+- A API **não** lê `DATABASE_URL_UNPOOLED`. Ela é usada apenas pelo `prisma migrate deploy` que roda no build de Production, e pelo `db:check-drift`.
+- Se `DATABASE_URL_UNPOOLED` faltar, o `prisma.config.ts` usa `DATABASE_URL`, que no Neon é a URL **pooled**. Migrations pelo pooler não são recomendadas; mantenha a variável nos dois ambientes.
+- Os nomes acima são os criados pela integração Neon da Vercel com o prefixo `DATABASE` (prefixo + `_URL`). Não altere esse prefixo na conexão, ou os nomes mudam e a API deixa de encontrar o banco.
+
+> ⚠️ **Os Previews usam o mesmo banco da produção.** A integração Neon da Vercel deste projeto **não** cria uma branch do Neon por Preview: a opção existe (*Storage → banco → Projects → Update Project Connection → Create Database Branch For Deployment: Preview*), mas em 05/12/2026 o painel da Vercel não conseguiu salvá-la (a API respondeu 404 ao gravar a conexão).
+>
+> **Proteção adotada:** o build só aplica migrations e seed quando `VERCEL_ENV=production` (`backend/scripts/db-build-step.ts`, com testes em `backend/tests/dbBuildStep.test.ts`). Um Preview **não altera o schema** do banco de produção. Limites que continuam valendo:
+> - em runtime, um Preview **lê e grava dados reais** da produção (ex.: notícias criadas ao testar um Preview aparecem no portal). Use Previews só para inspeção, ou teste com cuidado;
+> - código de uma branch que depende de uma migration nova vai falhar no Preview até o merge (a tabela ainda não existe). Valide essas mudanças no CI, que aplica as migrations num banco separado.
+>
+> Quando a branch por Preview estiver ativa, cada Preview receberá as próprias `DATABASE_URL` e `DATABASE_URL_UNPOOLED`; a proteção do build pode continuar, pois não depende dela.
 
 ## 16. Domínio, CORS e cookies em produção
 
@@ -350,7 +370,7 @@ Prefixo: `/api`. Erros seguem `{ "error": { "code", "message", "details?" } }`.
 
 Dizer isso claramente é parte da boa engenharia — vale mencionar na apresentação:
 
-- **Rate limit por instância.** O contador de tentativas de login fica na memória de cada instância da Function. É uma barreira "melhor esforço" na Vercel. Para limite global seria necessário um armazenamento compartilhado (ex.: Redis/Upstash), deixado de fora para manter o projeto simples.
+- **Rate limit persistente.** As operações de solicitação de acesso, configuração inicial, login e recuperação de senha usam contadores por IP com HMAC, armazenados no PostgreSQL compartilhado. O limite é aplicado entre instâncias serverless; se o banco não conseguir validar o contador, a operação falha fechada com HTTP 503. Os limites são independentes por operação e as janelas expiradas são limpas oportunisticamente.
 - **Logout encerra todas as sessões** do administrador (incrementa `tokenVersion`), inclusive em outros dispositivos.
 - **Um único papel (administrador).** Autorização = conta existente na tabela `Admin` com `tokenVersion` atual.
 - **Conteúdo em texto simples.** Sem editor rico; HTML é removido. É uma decisão de segurança (XSS) e simplicidade.
@@ -360,7 +380,7 @@ Dizer isso claramente é parte da boa engenharia — vale mencionar na apresenta
 - **Frontend sem testes automatizados:** foi verificado com um roteiro de navegador e com o `axe-core` (veja `docs/RELATORIO-TESTES.md`), que **não** fazem parte do `npm test`.
 - **Sessão expirada durante o preenchimento de um formulário:** o usuário é levado ao login e o texto digitado é perdido (melhoria possível: guardar um rascunho local).
 - **Botões pequenos no celular:** o menor alvo de toque mede 34 px (acima do mínimo de 24 px do WCAG 2.2 AA, abaixo dos 44 px recomendados).
-- **`db:check-drift`** vale para o Prisma 6 e não enxerga restrições `CHECK` (seção 6).
+- **`db:check-drift`** não enxerga restrições `CHECK` (seção 6); o CI confere a `News_publication_consistency_chk` por SQL.
 - **Fontes** do site vêm do Google Fonts (com fontes do sistema como alternativa).
 
 ## 19. Solução de problemas

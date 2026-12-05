@@ -142,6 +142,18 @@ describe('Banco de testes: validação da URL (feita antes de qualquer conexão)
       expect(urls).toContain('postgresql://u:p@h:5432/prod');
       expect(urls).not.toContain(testUrl);
     });
+
+    it('productionDatabaseUrls também coleta DATABASE_URL_UNPOOLED (conexão direta da integração Neon)', () => {
+      const testUrl = 'postgresql://u:p@localhost:5432/portal_test';
+      const urls = productionDatabaseUrls(testUrl, { DATABASE_URL_UNPOOLED: 'postgresql://u:p@ep-x.neon.tech:5432/prod' });
+      expect(urls).toContain('postgresql://u:p@ep-x.neon.tech:5432/prod');
+    });
+
+    it('recusa quando o banco de teste é o mesmo de DATABASE_URL_UNPOOLED', () => {
+      const same = url('localhost:5432/portal_test');
+      const productionUrls = productionDatabaseUrls(same, { DATABASE_URL_UNPOOLED: 'postgresql://outro:outra@localhost:5432/portal_test' });
+      expect(() => assertSafeTestDatabaseUrl(same, { env: {}, productionUrls })).toThrow(/mesmo apontado/);
+    });
   });
 });
 

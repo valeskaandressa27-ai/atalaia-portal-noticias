@@ -8,3 +8,5 @@ dist/
 coverage/
 .DS_Store
 *.zip
+# Prisma Client gerado (Prisma 7: "prisma generate" recria a cada build)
+backend/src/generated/

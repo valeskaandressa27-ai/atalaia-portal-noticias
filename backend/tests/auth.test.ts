@@ -237,7 +237,7 @@ describe('Configuração inicial do administrador', () => {
 
     const stored = await prisma.admin.findUniqueOrThrow({ where: { email: 'primeiro@portal.test' } });
     expect(stored.passwordHash).not.toBe('SenhaInicial123!');
-    expect(stored.passwordHash).toMatch(/^\\$2[aby]\\$/);
+    expect(stored.passwordHash).toMatch(/^\$2[aby]\$/);
 
     expect((await request(app).get('/api/auth/setup-status')).body).toEqual({ needsSetup: false });
     const second = await request(app)

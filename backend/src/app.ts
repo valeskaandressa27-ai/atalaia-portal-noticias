@@ -4,10 +4,11 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config';
 import { errorHandler, notFoundHandler } from './middlewares/error';
-import { createLoginLimiter, RateLimitOptions } from './middlewares/rateLimit';
+import { createRateLimiter, RateLimitOptions } from './middlewares/rateLimit';
 import { createApiRouter } from './routes';
 
 export interface AppOptions {
+  /** Override usado em testes de integração; aplica-se apenas ao login. */
   loginRateLimit?: RateLimitOptions;
 }
 
@@ -19,10 +20,10 @@ export interface AppOptions {
 export function createApp(options: AppOptions = {}) {
   const app = express();
 
-  // Atrás do proxy da Vercel: usa X-Forwarded-For para descobrir o IP real (rate limit) e o protocolo.
+  // Atrás do proxy da Vercel: usa X-Forwarded-For para descobrir o IP real.
   app.set('trust proxy', 1);
 
-  app.use(helmet()); // cabeçalhos de segurança (CSP, nosniff, HSTS, frameguard...) e remove X-Powered-By
+  app.use(helmet());
 
   // CORS restrito: só as origens listadas em CORS_ORIGINS recebem permissão.
   app.use(
@@ -37,9 +38,17 @@ export function createApp(options: AppOptions = {}) {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  const loginLimiter = createLoginLimiter(options.loginRateLimit ?? { windowMs: 15 * 60 * 1000, max: 10 });
-  app.use('/api', createApiRouter(loginLimiter));
+  // Limites independentes por operação e persistidos no PostgreSQL compartilhado.
+  const limiters = {
+    signupRequest: createRateLimiter({ scope: 'auth:signup-request', windowMs: 60 * 60 * 1000, max: 5 }),
+    setup: createRateLimiter({ scope: 'auth:setup', windowMs: 60 * 60 * 1000, max: 5 }),
+    login: createRateLimiter({ scope: 'auth:login', ...(options.loginRateLimit ?? { windowMs: 15 * 60 * 1000, max: 10 }) }),
+    passwordForgot: createRateLimiter({ scope: 'auth:password-forgot', windowMs: 60 * 60 * 1000, max: 3 }),
+    passwordValidate: createRateLimiter({ scope: 'auth:password-validate', windowMs: 15 * 60 * 1000, max: 15 }),
+    passwordReset: createRateLimiter({ scope: 'auth:password-reset', windowMs: 60 * 60 * 1000, max: 5 }),
+  };
 
+  app.use('/api', createApiRouter(limiters));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

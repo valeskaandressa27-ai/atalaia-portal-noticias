@@ -80,7 +80,7 @@ Para **criar uma nova migration** quando mudar o `schema.prisma`: `npm run db:mi
 
 ### O que o `db:check-drift` verifica (e o que não)
 
-Ele roda `prisma migrate diff --from-schema-datasource ... --to-schema-datamodel ...`: **de** = o banco conectado (pela `DATABASE_URL_UNPOOLED`, nunca a URL pooled), **para** = o modelo do `schema.prisma`. Não compara o arquivo com ele mesmo. É somente leitura. Saída `0` = iguais, `2` = diferenças, `1` = erro. Vale para o Prisma 6 (no Prisma 7 essas opções foram removidas).
+Ele roda `prisma migrate diff --config backend/prisma.config.ts --from-config-datasource --to-schema database/prisma/schema.prisma --exit-code` (opções do Prisma 7): **de** = o banco conectado (pela `DATABASE_URL_UNPOOLED`, nunca a URL pooled), **para** = o modelo do `schema.prisma`. Não compara o arquivo com ele mesmo. É somente leitura. Saída `0` = iguais, `2` = diferenças, `1` = erro.
 
 O Prisma **não modela restrições `CHECK`**, então este comando não detecta a ausência da `News_publication_consistency_chk`. Para confirmar no banco:
 

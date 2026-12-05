@@ -1,7 +1,7 @@
 // Cria as categorias iniciais (idempotente: pode rodar várias vezes).
 // Uso: npm run db:seed
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../backend/src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 const categories = [
