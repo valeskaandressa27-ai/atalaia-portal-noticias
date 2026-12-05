@@ -9,6 +9,7 @@ export function createAuthRoutes(loginLimiter: RequestHandler) {
   const router = Router();
   router.use(noStore);
   router.get('/setup-status', auth.setupStatus);
+  router.post('/signup-request', csrfProtection, loginLimiter, auth.requestSignup);
   router.post('/setup', csrfProtection, loginLimiter, auth.createFirstAdmin);
   router.post('/login', csrfProtection, loginLimiter, auth.login);
   router.post('/password/forgot', csrfProtection, loginLimiter, passwordReset.requestPasswordReset);
