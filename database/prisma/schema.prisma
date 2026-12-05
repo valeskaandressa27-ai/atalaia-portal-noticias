@@ -29,6 +29,14 @@ model Admin {
   passwordResetTokens PasswordResetToken[]
 }
 
+model AdminSignupRequest {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
 model PasswordResetToken {
   id        Int      @id @default(autoincrement())
   adminId   Int
