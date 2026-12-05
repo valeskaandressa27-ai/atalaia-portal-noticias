@@ -15,6 +15,9 @@ export const adminRoutes = Router();
 adminRoutes.use(noStore, requireAdmin, csrfProtection);
 
 adminRoutes.get('/admins', admins.list);
+adminRoutes.get('/signup-requests', admins.listSignupRequests);
+adminRoutes.post('/signup-requests/:id/approve', admins.approveSignupRequest);
+adminRoutes.delete('/signup-requests/:id', admins.rejectSignupRequest);
 adminRoutes.post('/admins', admins.create);
 
 adminRoutes.get('/news', news.listAdmin);
