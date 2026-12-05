@@ -1,15 +1,15 @@
-import { RequestHandler, Router } from 'express';
+import { Router } from 'express';
 import { adminRoutes } from './adminRoutes';
-import { createAuthRoutes } from './authRoutes';
+import { AuthRateLimiters, createAuthRoutes } from './authRoutes';
 import { publicRoutes } from './publicRoutes';
 
-export function createApiRouter(loginLimiter: RequestHandler) {
+export function createApiRouter(limiters: AuthRateLimiters) {
   const router = Router();
   router.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
   router.use(publicRoutes);
-  router.use('/auth', createAuthRoutes(loginLimiter));
+  router.use('/auth', createAuthRoutes(limiters));
   router.use('/admin', adminRoutes);
   return router;
 }
