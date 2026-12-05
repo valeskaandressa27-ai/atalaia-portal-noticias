@@ -16,7 +16,7 @@ export async function resetDb() {
     if (!name.endsWith('_test')) throw new Error(`resetDb recusado: o banco conectado ("${name}") não termina com "_test".`);
     databaseVerified = true;
   }
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "News", "Category", "Admin" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "RateLimitBucket", "News", "Category", "Admin" RESTART IDENTITY CASCADE');
 }
 
 export async function createAdmin(email = ADMIN_EMAIL, password = ADMIN_PASSWORD) {
