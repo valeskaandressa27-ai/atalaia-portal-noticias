@@ -2,6 +2,14 @@ import type { RequestHandler } from 'express';
 import { COOKIE_NAME, cookieOptions, sessionCookieOptions } from '../lib/jwt';
 import { firstAdminSchema, loginSchema } from '../schemas/auth.schema';
 import { authService } from '../services/authService';
+import { signupRequestSchema } from '../schemas/signupRequest.schema';
+import { signupRequestService } from '../services/signupRequestService';
+
+export const requestSignup: RequestHandler = async (req, res) => {
+  const input = signupRequestSchema.parse(req.body);
+  await signupRequestService.request(input);
+  res.status(202).json({ message: 'Se os dados forem válidos e ainda não houver solicitação, seu pedido será encaminhado para aprovação.' });
+};
 
 export const setupStatus: RequestHandler = async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
