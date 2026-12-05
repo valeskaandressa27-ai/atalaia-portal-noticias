@@ -39,6 +39,10 @@ jobs:
         run: |
           npm audit --json > npm-audit.json || true
           node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name+' | '+v.severity+' | direct='+v.isDirect+' | fixAvailable='+JSON.stringify(v.fixAvailable))"
+      - name: Auditoria apenas das dependências de produção
+        run: |
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node -e "const a=require('./npm-audit-production.json'); const v=Object.values(a.vulnerabilities||{}); console.log('Production dependency vulnerabilities: '+v.length); for (const x of v) console.log(x.name+' | '+x.severity+' | direct='+x.isDirect)"
       - run: npm run db:generate -w backend
       - run: npm run typecheck
       - run: npm test
