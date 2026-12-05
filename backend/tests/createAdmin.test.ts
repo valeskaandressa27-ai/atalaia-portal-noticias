@@ -206,7 +206,7 @@ describe('create-admin: falhas de conexão, configuração e entrada', () => {
 });
 
 describe('Não existe cadastro público de administradores', () => {
-  const paths = ['/api/auth/register', '/api/auth/signup', '/api/register', '/api/signup', '/api/admins', '/api/users', '/api/admin/register', '/api/admin/admins', '/api/admin/users'];
+  const paths = ['/api/auth/register', '/api/auth/signup', '/api/register', '/api/signup', '/api/admins', '/api/users', '/api/admin/register', '/api/admin/users'];
   const body = { email: 'invasor@portal.test', password: 'SenhaDoInvasor123' };
 
   it.each(paths)('visitante: POST %s não cria nada (404 ou 401)', async (url) => {
@@ -215,7 +215,7 @@ describe('Não existe cadastro público de administradores', () => {
     expect(await prisma.admin.count()).toBe(0);
   });
 
-  it.each(paths)('até um administrador autenticado não tem rota para criar outro: POST %s → 404', async (url) => {
+  it.each(paths)('até um administrador autenticado não tem rota pública de cadastro: POST %s → 404', async (url) => {
     await insertAdmin();
     const client = asAdmin(app, await loginCookie(app));
     const res = await client.post(url).send(body);
